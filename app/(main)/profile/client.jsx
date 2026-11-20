@@ -12,7 +12,9 @@ import Link from "next/link"
 import { IoTrashOutline } from "react-icons/io5"
 import { LuLoaderCircle } from "react-icons/lu"
 import { Montserrat, Patua_One } from "next/font/google"
+import { IoPencilOutline } from "react-icons/io5"
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
+
 
 const font = Patua_One({
     subsets: ["latin"],
@@ -178,49 +180,110 @@ const page = () => {
     return (
         <section className="min-h-screen md:px-38 md:py-12 bg-[#f5f5f5] px-2 py-6">
             <div className="">
-                <div className='flex items-center md:gap-8 max-md:flex-col'>
-                    {/* Header */}
-                    <div className="flex flex-col items-center text-center">
-                        <Avatar alt={user?.displayName} src={user?.photoUrl} sx={{
-                            width: { xs: 100, sm: 120, md: 200 },
-                            height: { xs: 100, sm: 120, md: 200 },
-                        }} className='' />
-                    </div>
-                    <div className='flex flex-col md:gap-2'>
-                        <div className='flex items-center md:gap-3 max-md:flex-col'>
-                            <div className="max-md:flex items-center gap-2">
-                                <h1 className="md:text-2xl font-bold md:mt-4 text-[#233D4C] text-lg mt-1">
-                                    {user?.displayName || "CaseVault User"}
-                                </h1>
-                                <p className="md:hidden px-3 py-1 bg-gray-200 rounded-full font-semibold text-sm">Edit</p>
-                            </div>
-                            <div>
-                                <p className="text-[#233D4C] font-semibold md:mt-5 text-sm md:text-md">{user?.email}</p>
-                            </div>
-                        </div>
-                        <div>
 
-                            <button className="bg-[#F97316] text-[#0F172A] px-3 md:px-6 py-1 md:py-2 rounded-lg font-semibold hover:opacity-90 transition duration-300 overflow-hidden max-md:hidden">
-                                Edit Profile
-                            </button>
-                        </div>
-                        <div className='flex items-center gap-5 max-md:mt-2 max-md:text-center max-md:mx-auto'>
-                            <p ><span className={`text-gray-900 text-md md:text-sm font-bold ${num.className}`}>2</span> <span className='text-gray-700 text-xs md:text-sm font-semibold'>Case Written</span></p>
-                            <p ><span className={`text-gray-900 text-md md:text-sm font-bold ${num.className}`}>234</span> <span className='text-gray-700 text-xs md:text-sm font-semibold'>Likes</span></p>
-                            {/*<div className='mt-1 font-semibold'>
-                            {
-                                session ?
-                                    <p className="text-green-700">Active</p>
+<div className="w-full max-w-5xl mx-auto px-4">
 
-                                    :
-                                    <p className="text-red-400">Offline</p>
-                            }
-                        </div> */}
-                        </div>
-                        <p className="text-gray-800 text-xs md:text-sm mt-1 md:mt-3 font-semibold max-md:text-center">Member since 2026</p>
-                    </div>
+    {/* PROFILE HEADER */}
+    <div className="grid grid-cols-[1fr_auto] items-start gap-3 sm:gap-6">
 
+        {/* LEFT: USER DETAILS */}
+        <div className="min-w-0 flex flex-col">
+
+            {/* NAME + EDIT */}
+            <div className="flex items-center gap-2 flex-wrap">
+
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#233D4C] truncate">
+                    {user?.displayName || "CaseVault User"}
+                </h1>
+
+                {/* MOBILE EDIT */}
+                <button className="md:hidden text-xs sm:text-sm px-3 py-1 bg-gray-200 dark:bg-gray-700 rounded-full font-semibold">
+                    Edit
+                </button>
+
+            </div>
+
+            {/* EMAIL / USERNAME */}
+            <p className="text-gray-500 dark:text-gray-400 font-medium text-sm sm:text-base mt-1 break-all">
+                {user?.email}
+            </p>
+
+            {/* STATISTICS */}
+            <div className="flex items-center gap-5 sm:gap-8 mt-5 sm:mt-7">
+
+                <div>
+                    <p className={`text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white ${num.className}`}>
+                        2
+                    </p>
+                    <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm md:text-base">
+                        Case Written
+                    </p>
                 </div>
+
+                <div>
+                    <p className={`text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white ${num.className}`}>
+                        234
+                    </p>
+                    <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm md:text-base">
+                        Likes
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        {/* RIGHT: PROFILE IMAGE */}
+        <div className="flex justify-end">
+
+            <Avatar
+                alt={user?.displayName || "Profile picture"}
+                src={user?.photoURL || user?.photoUrl || ""}
+                sx={{
+                    width: {
+                        xs: 100,
+                        sm: 120,
+                        md: 160,
+                        lg: 180
+                    },
+                    height: {
+                        xs: 100,
+                        sm: 120,
+                        md: 160,
+                        lg: 180
+                    }
+                }}
+            />
+
+        </div>
+
+    </div>
+
+    {/* PROFILE ACTIONS */}
+    <div className="mt-6 sm:mt-8 flex flex-col items-start gap-4">
+
+        {/* BIO */}
+        <button className="flex items-center gap-2 bg-gray-200 dark:bg-gray-800 rounded-full px-4 py-3 text-sm sm:text-base text-gray-700 dark:text-gray-300 max-w-full">
+            <span className="text-xl">+</span>
+            <span className="font-semibold whitespace-nowrap">Add bio</span>
+            <span className="text-gray-400">·</span>
+            <span className="truncate">Add something about yourself...</span>
+        </button>
+
+        {/* DESKTOP EDIT */}
+        <button className="hidden md:block bg-[#F97316] text-[#0F172A] px-6 py-2 rounded-lg font-semibold hover:opacity-90 transition duration-300">
+            Edit Profile
+        </button>
+
+        {/* MEMBER SINCE */}
+        <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
+            Member since 2026
+        </p>
+
+    </div>
+
+</div>
+
                 {/* Buttons */}
                 {/*<form> <button onClick={() => signOut()} className=" hover:-translate-y-2 bg-[#233D4C] text-[#f5f5f5] font-semibold md:px-6 md:py-2 rounded-lg hover:opacity-90 duration-300 transition cursor-pointer text-sm md:text-base px-4 py-1 mb-8" type='submit'>
                     Logout </button>

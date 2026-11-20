@@ -5,19 +5,21 @@ import { db } from "@/config/firebase"
 import { Patua_One } from "next/font/google"
 import { FaPaperPlane } from "react-icons/fa"
 import { IoTrashOutline } from "react-icons/io5"
+import { useAuth } from "@/context/AuthContext"
 
 const font = Patua_One({
   subsets: ["latin"],
   weight: ["400"],
 })
 
-const Client = ({ post, id, session }) => {
+const Client = ({ post, id }) => {
   const [comment, setComment] = useState("")
   const [comments, setComments] = useState([])
   const [sending, setSending] = useState(false)
   const [loadingComments, setLoadingComments] = useState(true)
 
-  const uid = session?.user?.id
+  const { user } = useAuth()
+  const uid = user?.uid
 
   // FORMAT DATE
   const formattedDate = post.createdAt
@@ -53,14 +55,14 @@ const Client = ({ post, id, session }) => {
   // ADD COMMENT (WITH OPTIMISTIC UI)
   const handleComment = async () => {
     if (!comment.trim()) return
-    if (!session) return alert("Login first")
+    if (!user) return alert("Login first")
 
     const tempComment = {
       id: Date.now(),
       text: comment,
-      userId: session.user.id,
-      userName: session.user.name,
-      userImage: session.user.image,
+      userId: user?.uid,
+      userName: user?.name,
+      userImage: user?.image,
       createdAt: new Date()
     }
 

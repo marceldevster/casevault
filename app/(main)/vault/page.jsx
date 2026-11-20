@@ -1,11 +1,9 @@
 import React from 'react'
 import Client from './client';
-import { auth } from '@/auth';
 
-const page = async () => {
-    const session = await auth();
+const page = () => {
     return (
-        <div><Client session={session} /></div>
+        <div><Client/></div>
     )
 }
 export default page

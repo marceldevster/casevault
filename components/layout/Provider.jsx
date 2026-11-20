@@ -1,5 +1,4 @@
 "use client"
-
 import { useEffect } from 'react'
 import { ThemeProvider, useTheme } from 'next-themes'
 import {
@@ -7,6 +6,7 @@ import {
   createTheme,
   useColorScheme,
 } from '@mui/material/styles'
+import { AuthProvider } from '@/context/AuthContext'
 
 const muiTheme = createTheme({
   cssVariables: { colorSchemeSelector: 'class' },
@@ -27,10 +27,10 @@ function MuiModeSync() {
 
 export default function Provider({ children }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <MuiThemeProvider theme={muiTheme}>
         <MuiModeSync />
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </MuiThemeProvider>
     </ThemeProvider>
   )

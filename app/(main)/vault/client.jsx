@@ -1,5 +1,6 @@
 "use client"
 import React from "react"
+import { Heart } from 'lucide-react';
 
 const Page = () => {
   return (
@@ -134,10 +135,10 @@ const Page = () => {
     </p>
 
     <div className="space-y-2 text-gray-700">
-      <p>💬 Comments system</p>
-      <p>🔖 Bookmarks / Save cases</p>
-      <p>🌙 Dark mode</p>
-      <p>👤 User profiles & followers</p>
+      <p>Comments system</p>
+      <p>Bookmarks / Save cases</p>
+      <p>Dark mode</p>
+      <p>User profiles & followers</p>
     </div>
   </section>
 
@@ -150,13 +151,13 @@ const Page = () => {
         </h2>
         <p className="text-gray-700">
           Built with passion by a developer documenting his journey and
-          improving every day 🚀
+          improving every day
         </p>
       </section>
 
       {/* FOOTER */}
       <section className="mt-10 text-center text-gray-500 text-sm">
-        Built with ❤️ using Next.js & Firebase
+        Built using React, Next.js & Firebase
       </section>
     </main>
   )

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { FaRegUserCircle } from "react-icons/fa";
 import { GiHamburgerMenu } from "react-icons/gi";
-import { Denk_One } from 'next/font/google';
+import { Denk_One, Playfair_Display } from 'next/font/google';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import ThemeDialog from '../ThemeDialog';
@@ -33,16 +33,22 @@ const font = Denk_One({
     subsets: ["latin"],
     weight: ["400"],
 });
+const fontu = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["800",],
+});
 
 const Navbar = () => {
 
     const [user, setUser] = useState(null);
+    const [authLoading, setAuthLoading] = useState(true);
     const router = useRouter();
     const pathname = usePathname();
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
+            setAuthLoading(false);
         });
 
         return () => unsubscribe();
@@ -79,7 +85,7 @@ const Navbar = () => {
 
     return (
         <section className='sticky top-0 z-50 bg-[#f5f5f5] dark:bg-neutral-900'>
-            <nav className='flex items-center justify-between md:px-8 px-3 py-4 md:py-5 shadow-md font-semibold lg:px-10'>
+            <nav className='flex items-center justify-between md:px-13 px-4 py-6 shadow-md font-semibold lg:px-25'>
 
                 {/* Hamburger */}
                 <button
@@ -105,7 +111,7 @@ const Navbar = () => {
                             className={`transition-colors ${pathname === item.url
                                 ? "text-[#F97316]"
                                 : "text-[#233D4C] dark:text-[#f5f5f5] hover:text-[#F97316]"
-                                }`}
+                                } text-[18px] ${fontu.className}`}
                         >
                             {item.label}
                         </Link>
@@ -115,7 +121,9 @@ const Navbar = () => {
 
                 {/* User */}
                 <div className='flex items-center'>
-                    {user ? (
+                    {authLoading ? (
+                        <div className="w-9 h-9" />
+                    ) : user ? (
                         <Avatar
                             alt={user?.displayName || user?.email}
                             src={user?.photoURL || ""}

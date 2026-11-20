@@ -1,7 +1,10 @@
-import { auth } from '@/auth'
+"use client"
+import { useAuth } from '@/context/AuthContext'
 import React from 'react'
-const page = async () => {
-    const session = await auth()
+
+const page = () => {
+    const { user, loading } = useAuth()
+
     return (
         <main className='max-md:text-sm md:text-base'>
             <div className="bg-white dark:bg-black text-black dark:text-white min-h-screen hidden">
@@ -23,21 +26,23 @@ const page = async () => {
 
                         <div className="mt-10 flex justify-center gap-4 max-md:flex-col ">
                             {
-                                session ?
-                                    <a
-                                        href="/signup"
-                                        className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
-                                    >
-                                        Write a case
-                                    </a>
-
-                                    :
-                                    <a
-                                        href="/signup"
-                                        className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
-                                    >
-                                        Get Started
-                                    </a>
+                                loading ? (
+                                    <div className="h-12" />) :
+                                    user ?
+                                        (<a
+                                            href="/signup"
+                                            className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
+                                        >
+                                            Write a case
+                                        </a>)
+                                        :
+                                        (<a
+                                            href="/signup"
+                                            className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
+                                        >
+                                            Get Started
+                                        </a>
+                                        )
                             }
 
                             <a
@@ -118,7 +123,7 @@ const page = async () => {
             {/* HOW IT WORKS */}
             <section className="bg-[#EDEDED] lg:py-20 py-10 text-[#0F172A] dark:bg-neutral-800">
                 <div className="max-w-7xl mx-auto px-6 text-center">
-                    <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#55fff6]/70">How CaseVault Works</h2>
+                    <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#EDEDED]">How CaseVault Works</h2>
                     <p className="mt-4 text-gray-600 dark:text-gray-200">
                         Get started in minutes. Learn, explore and grow.
                     </p>
@@ -213,7 +218,7 @@ const page = async () => {
 
                         <div className="mt-8">
                             {
-                                session ?
+                                user ?
                                     <a
                                         href="/explore"
                                         className="bg-[#F97316] text-[#0F172A] px-10 py-3 rounded-lg font-semibold hover:opacity-90 transition"

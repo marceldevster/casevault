@@ -1,4 +1,3 @@
-import { auth } from '@/auth'
 import React from 'react'
 import { Mail, Phone, MapPin } from "lucide-react";
 import { FaInstagram, FaWhatsapp, FaXTwitter } from 'react-icons/fa6';
@@ -10,8 +9,7 @@ const protest = Dancing_Script({
   weight: ["700",],
 });
 
-const page = async () => {
-  const session = await auth()
+const page = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 px-6 py-16">
@@ -67,7 +65,7 @@ const page = async () => {
           <div className="mt-10">
             <p className="font-semibold text-gray-800 mb-3">Follow Us</p>
             <div className="flex gap-4">
-              <a href="https://x.com/Nonni_d3v" className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center text-xl">
+              <a href="https://x.com/marceldim_" className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center text-xl">
                 <FaXTwitter />
               </a>
               {/*} <a href="#" className="w-10 h-10 rounded-full bg-blue-800 text-white flex items-center justify-center text-xl">

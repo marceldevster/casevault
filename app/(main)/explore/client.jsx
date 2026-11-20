@@ -1,8 +1,8 @@
 "use client"
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import {
   collection, getDocs, orderBy, query,
-  doc, updateDoc, setDoc, deleteDoc, getDoc, increment
+  doc, getDoc, increment, writeBatch
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
 import { Avatar } from "@mui/material"
@@ -10,22 +10,26 @@ import { Patua_One } from "next/font/google"
 import { LuLoaderCircle } from "react-icons/lu"
 import Link from "next/link"
 import { FaRegHeart } from "react-icons/fa6"
-import { FaHeart, FaRegCommentDots } from "react-icons/fa"
+import { FaHeart } from "react-icons/fa"
 import CommentsDrawer from "@/components/comments/CommentsDrawer"
+import { useAuth } from "@/context/AuthContext"
 
 const font = Patua_One({
   subsets: ["latin"],
   weight: ["400"],
 })
 
-const Client = ({ session }) => {
-
-  const uid = session?.user?.id
+const Client = () => {
+  const { user } = useAuth()
+  const uid = user?.uid
 
   const [cases, setCases] = useState([])
   const [likedCases, setLikedCases] = useState({})
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
+
+  // stops a double tap from sending two likes for the same case
+  const pendingLikes = useRef(new Set())
 
   const filteredCases =
     searchTerm.trim() === ""
@@ -43,6 +47,7 @@ const Client = ({ session }) => {
         )
       })
 
+  // 1. Load the cases once (works for signed-in and signed-out visitors)
   useEffect(() => {
     const fetchCases = async () => {
       try {
@@ -59,27 +64,6 @@ const Client = ({ session }) => {
         }))
 
         setCases(casesArray)
-
-        // ✅ FIXED like-check (fast)
-        if (uid) {
-          const promises = casesArray.map(c => {
-            const likeRef = doc(db, "cases", c.id, "likes", uid)
-            return getDoc(likeRef)
-          })
-
-          const snaps = await Promise.all(promises)
-
-          const likedMap = {}
-
-          snaps.forEach((snap, index) => {
-            if (snap.exists()) {
-              likedMap[casesArray[index].id] = true
-            }
-          })
-
-          setLikedCases(likedMap)
-        }
-
       } catch (error) {
         console.error("Error fetching cases:", error)
       } finally {
@@ -88,54 +72,95 @@ const Client = ({ session }) => {
     }
 
     fetchCases()
-  }, [uid])
+  }, [])
 
+  // 2. Once cases are loaded and we know who is signed in, check which ones they liked
+  useEffect(() => {
+    if (loading) return
+
+    if (!uid) {
+      setLikedCases({})
+      return
+    }
+
+    const fetchLikes = async () => {
+      try {
+        const snaps = await Promise.all(
+          cases.map(c => getDoc(doc(db, "cases", c.id, "likes", uid)))
+        )
+
+        const likedMap = {}
+        snaps.forEach((snap, index) => {
+          if (snap.exists()) likedMap[cases[index].id] = true
+        })
+
+        setLikedCases(likedMap)
+      } catch (error) {
+        console.error("Error fetching likes:", error)
+      }
+    }
+
+    fetchLikes()
+  }, [uid, loading])
+
+  // Like / unlike: update the screen first, save in the background, undo if it fails
   const toggleLike = async (caseId) => {
-    try {
-      if (!uid) return alert("Login first")
+    if (!uid) return alert("Login first")
+    if (pendingLikes.current.has(caseId)) return
+    pendingLikes.current.add(caseId)
 
+    const wasLiked = !!likedCases[caseId]
+    const delta = wasLiked ? -1 : 1
+
+    // 1. instant UI update
+    setLikedCases(prev => ({ ...prev, [caseId]: !wasLiked }))
+    setCases(prev =>
+      prev.map(item =>
+        item.id === caseId
+          ? { ...item, likesCount: Math.max(0, (item.likesCount || 0) + delta) }
+          : item
+      )
+    )
+
+    try {
+      // 2. save to the database (like document + count succeed or fail together)
       const caseRef = doc(db, "cases", caseId)
       const likeRef = doc(db, "cases", caseId, "likes", uid)
+      const batch = writeBatch(db)
 
-      const likeSnap = await getDoc(likeRef)
-      const alreadyLiked = likeSnap.exists()
-
-      if (alreadyLiked) {
-        await deleteDoc(likeRef)
-        await updateDoc(caseRef, {
-          likesCount: increment(-1)
-        })
+      if (wasLiked) {
+        batch.delete(likeRef)
+        batch.update(caseRef, { likesCount: increment(-1) })
       } else {
-        await setDoc(likeRef, {
-          likedAt: new Date()
-        })
-        await updateDoc(caseRef, {
-          likesCount: increment(1)
-        })
+        batch.set(likeRef, { likedAt: new Date() })
+        batch.update(caseRef, { likesCount: increment(1) })
       }
 
-      // ✅ instant UI update
-      setLikedCases(prev => ({
-        ...prev,
-        [caseId]: !alreadyLiked
-      }))
+      await batch.commit()
+    } catch (error) {
+      console.error("Error toggling like:", error)
 
+      // 3. saving failed, so put the screen back
+      setLikedCases(prev => ({ ...prev, [caseId]: wasLiked }))
       setCases(prev =>
         prev.map(item =>
           item.id === caseId
-            ? {
-              ...item,
-              likesCount: alreadyLiked
-                ? (item.likesCount || 0) - 1
-                : (item.likesCount || 0) + 1
-            }
+            ? { ...item, likesCount: Math.max(0, (item.likesCount || 0) - delta) }
             : item
         )
       )
-
-    } catch (error) {
-      console.error("Error toggling like:", error)
+    } finally {
+      pendingLikes.current.delete(caseId)
     }
+  }
+
+  // Keeps the card's comment count in step with the live comments list
+  const updateCommentsCount = (caseId, n) => {
+    setCases(prev =>
+      prev.some(c => c.id === caseId && c.commentsCount === n)
+        ? prev
+        : prev.map(c => (c.id === caseId ? { ...c, commentsCount: n } : c))
+    )
   }
 
   const timeAgo = (timestamp) => {
@@ -261,23 +286,32 @@ const Client = ({ session }) => {
                           <p className="flex items-center gap-1 md:text-lg">
                             {likedCases[caseItem.id] ? (
                               <FaHeart
-                                className="text-red-500 cursor-pointer"
+                                className="text-red-400 cursor-pointer text-xl md:text-2xl"
                                 onClick={() => toggleLike(caseItem.id)}
                               />
                             ) : (
                               <FaRegHeart
-                                className="cursor-pointer text-gray-800 dark:text-gray-300"
+                                className="cursor-pointer text-gray-500 dark:text-gray-300 text-xl md:text-2xl"
                                 onClick={() => toggleLike(caseItem.id)}
                               />
                             )}
-                            <span className="md:text-base text-sm text-gray-800 dark:text-gray-300">
+                            <span className="md:text-lg text-sm text-gray-500 dark:text-gray-300">
                               {caseItem.likesCount || 0}
                             </span>
                           </p>
                           <div className="flex items-center gap-1">
-                            <p className="md:text-lg text-gray-800 mt-[3px] cursor-pointer"><CommentsDrawer postId={caseItem.id} session={session} />
+                            <p className="md:text-lg text-gray-500 mt-[3px] cursor-pointer">
+                              <CommentsDrawer
+                                postId={caseItem.id}
+                                count={
+                                  <span className="md:text-lg text-2xl text-gray-500 dark:text-gray-300">
+                                    {caseItem.commentsCount || 0}
+                                  </span>
+                                }
+                                onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                              />
                             </p>
-                            <span  className="text-sm md:text-base text-gray-800 dark:text-gray-300">{caseItem.commentsCount || 0}</span>
+                            <span className="text-sm md:text-base text-gray-800 dark:text-gray-300">{caseItem.commentsCount || 0}</span>
                           </div>
                         </div>
                         <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">

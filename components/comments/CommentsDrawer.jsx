@@ -2,16 +2,16 @@
 import { useState } from "react"
 import SwipeableDrawer from "@mui/material/SwipeableDrawer"
 import ClientComments from "./ClientComments"
-import { FaRegCommentDots } from "react-icons/fa"
+import { MessageCircleMore } from "lucide-react"
 
-export default function CommentsDrawer({ postId, session }) {
+export default function CommentsDrawer({ postId }) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
       {/* COMMENT BUTTON */}
-      <button onClick={() => setOpen(true)} className="dark:text-gray-300">
-        <FaRegCommentDots />
+      <button onClick={() => setOpen(true)} className="dark:text-gray-300 text-gray-500 text-xl md:text-2xl">
+        <MessageCircleMore />
       </button>
 
       {/* DRAWER */}
@@ -37,7 +37,7 @@ export default function CommentsDrawer({ postId, session }) {
             </div>
             <div className="max-w-2xl mx-auto">
               {open && (
-                <ClientComments id={postId} session={session} key={open ? "open" : "closed"}/>
+                <ClientComments id={postId} key={open ? "open" : "closed"}/>
               )}
             </div>
         </div>
