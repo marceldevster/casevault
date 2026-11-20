@@ -280,7 +280,7 @@ export default function ClientComments({ id, onCountChange }) {
             )}
 
             {/* INPUT BAR */}
-            <div className="flex gap-2 border-t pt-3 bg-white sticky bottom-0">
+            <div className="flex gap-2 border-t pt-3 sticky bottom-0">
 
                 <input
                     type="text"
@@ -292,7 +292,7 @@ export default function ClientComments({ id, onCountChange }) {
                     }}
                     disabled={sending}
                     maxLength={1000}
-                    className="flex-1 min-w-0 border rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#233D4C] disabled:opacity-60"
+                    className="flex-1 min-w-0 border rounded-full px-4 py-2 text-sm focus:outline-none disabled:opacity-60"
                     onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault()
@@ -305,7 +305,7 @@ export default function ClientComments({ id, onCountChange }) {
                     onClick={handleComment}
                     disabled={sending || !comment.trim()}
                     aria-label="Send comment"
-                    className="bg-[#233D4C] text-white px-3 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-[#233D4C] text-white px-3 rounded-full disabled:cursor-not-allowed"
                 >
                     {sending ? "..." : <FaPaperPlane />}
                 </button>
