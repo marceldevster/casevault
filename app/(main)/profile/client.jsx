@@ -1,20 +1,20 @@
 "use client"
-import Avatar from "@mui/material/Avatar";
-import { MdModeEdit } from "react-icons/md";
-import React, { useEffect, useState } from "react"
-import { onAuthStateChanged } from "firebase/auth"
-import { collection, query, where, getDocs, doc, deleteDoc, getDoc, setDoc, updateDoc, increment } from "firebase/firestore"
-import { auth, db } from "@/config/firebase"
+import Avatar from "@mui/material/Avatar"
+import React, { useEffect, useRef, useState } from "react"
+import {
+    collection, query, where, getDocs, doc, deleteDoc, getDoc,
+    increment, orderBy, serverTimestamp, writeBatch
+} from "firebase/firestore"
+import { db } from "@/config/firebase"
 import CircularProgress from "@mui/material/CircularProgress"
 import Snackbar from "@mui/material/Snackbar"
 import MuiAlert from "@mui/material/Alert"
 import Link from "next/link"
 import { IoTrashOutline } from "react-icons/io5"
-import { LuLoaderCircle } from "react-icons/lu"
+import { LuLoaderCircle, LuPencil, LuLayoutGrid } from "react-icons/lu"
 import { Montserrat, Patua_One } from "next/font/google"
-import { FaHeart, FaRegHeart } from "react-icons/fa6";
-import { LuPencil } from "react-icons/lu" 
-
+import { FaHeart, FaRegHeart } from "react-icons/fa6"
+import { useRequireAuth } from "@/context/AuthContext"
 
 const font = Patua_One({
     subsets: ["latin"],
@@ -25,61 +25,167 @@ const num = Montserrat({
     weight: ["700"],
 })
 
+const timeAgo = (timestamp) => {
+    if (!timestamp) return ""
+
+    const now = new Date()
+    const past =
+        typeof timestamp.toDate === "function"
+            ? timestamp.toDate()
+            : new Date(timestamp)
+
+    const seconds = Math.floor((now - past) / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+
+    if (seconds < 60) return "Just now"
+    if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`
+    if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`
+    return `${days} day${days > 1 ? "s" : ""} ago`
+}
+
+const byNewest = (a, b) =>
+    (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
+
+// One card, used by both tabs
+const CaseCard = ({ caseItem, liked, isOwner, deleting, onToggleLike, onDelete }) => (
+    <div className="rounded-xl p-5 shadow-md relative pb-10 bg-white dark:bg-neutral-900">
+
+        {/* Author */}
+        <div className="flex gap-3 md:gap-4 items-center mb-4">
+            <Avatar
+                alt={caseItem.author}
+                src={caseItem.image}
+                sx={{ width: 55, height: 55 }}
+            />
+
+            <div>
+                <p className={`mt-4 text-base md:text-lg text-[#233D4C] dark:text-gray-200 ${font.className} antialiased`}>
+                    {caseItem.author}
+                </p>
+                <p className="text-xs text-yellow-800 dark:text-yellow-600">
+                    Occurance Date:{`  `}<span>{caseItem.date}</span>
+                </p>
+                <span className="md:text-sm text-gray-800 dark:text-gray-300 capitalize text-xs">
+                    {caseItem.category}
+                </span>
+            </div>
+        </div>
+
+        {/* Title */}
+        <h2 className="font-bold text-base md:text-lg text-yellow-700 dark:text-[#55fff6]/60 mb-2 capitalize">
+            {caseItem.title}
+        </h2>
+
+        {/* Description */}
+        <p className="text-gray-900 dark:text-gray-300 text-base italic mx-auto
+            overflow-hidden
+            [display:-webkit-box]
+            [-webkit-line-clamp:10]
+            md:[-webkit-line-clamp:8]
+            [-webkit-box-orient:vertical]">
+            {caseItem.description}
+        </p>
+
+        <Link className="md:text-sm text-xs underline text-red-500 dark:text-red-400" href={`/explore/${caseItem.id}`}>
+            Read more
+        </Link>
+
+        {/* Timestamp */}
+        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mt-3 bottom-3 right-4 absolute">
+            {timeAgo(caseItem.createdAt)}
+        </p>
+
+        {/* Edit / delete: only on your own cases */}
+        {isOwner && (
+            <div className="absolute top-3 right-3 flex items-center md:gap-3 gap-1">
+                <Link href={`/vault/${caseItem.id}`} aria-label="Edit case">
+                    <LuPencil className="text-lg text-[#233D4C] dark:text-gray-200" />
+                </Link>
+                <button
+                    type="button"
+                    aria-label="Delete case"
+                    onClick={() => onDelete(caseItem.id)}
+                    disabled={deleting}
+                    className="text-red-700 cursor-pointer"
+                >
+                    {deleting ? (
+                        <CircularProgress size={20} sx={{ color: "red" }} />
+                    ) : (
+                        <IoTrashOutline className="text-lg" />
+                    )}
+                </button>
+            </div>
+        )}
+
+        {/* Likes */}
+        <div className="flex items-center bottom-3 left-6 absolute">
+            <p className="flex items-center gap-1 mt-3">
+                {liked ? (
+                    <FaHeart
+                        className="text-red-500 cursor-pointer"
+                        onClick={() => onToggleLike(caseItem.id)}
+                    />
+                ) : (
+                    <FaRegHeart
+                        className="cursor-pointer text-gray-800 dark:text-gray-300"
+                        onClick={() => onToggleLike(caseItem.id)}
+                    />
+                )}
+                <span className="text-sm text-gray-800 dark:text-gray-300">
+                    {caseItem.likesCount || 0}
+                </span>
+            </p>
+        </div>
+    </div>
+)
+
 const page = () => {
-    const [user, setUser] = useState(null)
-    const [uid, setUid] = useState(null)
+    // Signed-in user from the shared AuthContext (redirects to /signin if signed out)
+    const { user, loading: authLoading } = useRequireAuth()
+    const uid = user?.uid
+
+    const [tab, setTab] = useState("cases")        // "cases" | "liked"
 
     const [cases, setCases] = useState([])
     const [loading, setLoading] = useState(true)
+
+    const [likedList, setLikedList] = useState([])
+    const [likedLoading, setLikedLoading] = useState(false)
+    const [likedLoaded, setLikedLoaded] = useState(false)
+
+    const [likedCases, setLikedCases] = useState({})
+    const pendingLikes = useRef(new Set())
+
     const [deletingId, setDeletingId] = useState(null)
     const [snackOpen, setSnackOpen] = useState(false)
     const handleClose = () => setSnackOpen(false)
-    const [likedCases, setLikedCases] = useState({})
 
+    // Cases tab: the user's own cases
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser)
-            setUid(currentUser?.uid || null)
-        })
+        if (!uid) return
 
-        return () => unsubscribe()
-    }, [])
-    useEffect(() => {
         const fetchVaultCases = async () => {
             try {
-
-                const q = query(
-                    collection(db, "cases"),
-                    where("userId", "==", uid)
-                )
-
+                const q = query(collection(db, "cases"), where("userId", "==", uid))
                 const querySnapshot = await getDocs(q)
 
-                const userCases = querySnapshot.docs.map((doc) => ({
-                    id: doc.id,
-                    ...doc.data(),
-                }))
+                const userCases = querySnapshot.docs
+                    .map((d) => ({ id: d.id, ...d.data() }))
+                    .sort(byNewest)
 
                 setCases(userCases)
-                if (uid) {
-                    const promises = userCases.map(c => {
-                        const likeRef = doc(db, "cases", c.id, "likes", uid)
-                        return getDoc(likeRef)
-                    })
 
-                    const snaps = await Promise.all(promises)
+                const snaps = await Promise.all(
+                    userCases.map((c) => getDoc(doc(db, "cases", c.id, "likes", uid)))
+                )
 
-                    const likedMap = {}
-
-                    snaps.forEach((snap, index) => {
-                        if (snap.exists()) {
-                            likedMap[userCases[index].id] = true
-                        }
-                    })
-
-                    setLikedCases(likedMap)
-                }
-
+                const likedMap = {}
+                snaps.forEach((snap, index) => {
+                    if (snap.exists()) likedMap[userCases[index].id] = true
+                })
+                setLikedCases((prev) => ({ ...prev, ...likedMap }))
             } catch (error) {
                 console.error("Error fetching vault cases:", error)
             } finally {
@@ -87,379 +193,296 @@ const page = () => {
             }
         }
 
-        if (uid) fetchVaultCases()
-        if (!uid) return
-
+        fetchVaultCases()
     }, [uid])
 
-    const toggleLike = async (caseId) => {
-        try {
-            if (!uid) return alert("Login first")
+    // Liked tab: loaded the first time it is opened
+    useEffect(() => {
+        if (tab !== "liked" || likedLoaded || !uid) return
 
+        const fetchLiked = async () => {
+            setLikedLoading(true)
+            try {
+                const q = query(
+                    collection(db, "users", uid, "likedCases"),
+                    orderBy("likedAt", "desc")
+                )
+                const likedSnap = await getDocs(q)
+
+                const caseSnaps = await Promise.all(
+                    likedSnap.docs.map((d) => getDoc(doc(db, "cases", d.id)))
+                )
+
+                const list = caseSnaps
+                    .filter((s) => s.exists())
+                    .map((s) => ({ id: s.id, ...s.data() }))
+
+                setLikedList(list)
+                setLikedCases((prev) => {
+                    const next = { ...prev }
+                    list.forEach((c) => { next[c.id] = true })
+                    return next
+                })
+                setLikedLoaded(true)
+            } catch (error) {
+                console.error("Error fetching liked cases:", error)
+            } finally {
+                setLikedLoading(false)
+            }
+        }
+
+        fetchLiked()
+    }, [tab, uid, likedLoaded])
+
+    const patchCount = (list, caseId, delta) =>
+        list.map((item) =>
+            item.id === caseId
+                ? { ...item, likesCount: Math.max(0, (item.likesCount || 0) + delta) }
+                : item
+        )
+
+    // Like / unlike: screen updates first, database in the background, undo on failure
+    const toggleLike = async (caseId) => {
+        if (!uid) return alert("Login first")
+        if (pendingLikes.current.has(caseId)) return
+        pendingLikes.current.add(caseId)
+
+        const wasLiked = !!likedCases[caseId]
+        const delta = wasLiked ? -1 : 1
+
+        setLikedCases((prev) => ({ ...prev, [caseId]: !wasLiked }))
+        setCases((prev) => patchCount(prev, caseId, delta))
+        setLikedList((prev) => patchCount(prev, caseId, delta))
+
+        try {
             const caseRef = doc(db, "cases", caseId)
             const likeRef = doc(db, "cases", caseId, "likes", uid)
+            const userLikeRef = doc(db, "users", uid, "likedCases", caseId)
+            const batch = writeBatch(db)
 
-            const likeSnap = await getDoc(likeRef)
-            const alreadyLiked = likeSnap.exists()
-
-            if (alreadyLiked) {
-                await deleteDoc(likeRef)
-                await updateDoc(caseRef, {
-                    likesCount: increment(-1)
-                })
+            if (wasLiked) {
+                batch.delete(likeRef)
+                batch.delete(userLikeRef)
+                batch.update(caseRef, { likesCount: increment(-1) })
             } else {
-                await setDoc(likeRef, {
-                    likedAt: new Date()
-                })
-                await updateDoc(caseRef, {
-                    likesCount: increment(1)
-                })
+                batch.set(likeRef, { likedAt: new Date() })
+                batch.set(userLikeRef, { likedAt: serverTimestamp() })
+                batch.update(caseRef, { likesCount: increment(1) })
             }
 
-            // ✅ instant UI update
-            setLikedCases(prev => ({
-                ...prev,
-                [caseId]: !alreadyLiked
-            }))
-
-            setCases(prev =>
-                prev.map(item =>
-                    item.id === caseId
-                        ? {
-                            ...item,
-                            likesCount: alreadyLiked
-                                ? (item.likesCount || 0) - 1
-                                : (item.likesCount || 0) + 1
-                        }
-                        : item
-                )
-            )
-
+            await batch.commit()
         } catch (error) {
             console.error("Error toggling like:", error)
+
+            setLikedCases((prev) => ({ ...prev, [caseId]: wasLiked }))
+            setCases((prev) => patchCount(prev, caseId, -delta))
+            setLikedList((prev) => patchCount(prev, caseId, -delta))
+        } finally {
+            pendingLikes.current.delete(caseId)
         }
     }
+
     const handleDelete = async (id) => {
+        if (!window.confirm("Delete this case? This can't be undone.")) return
+
         try {
-
             setDeletingId(id)
-
             await deleteDoc(doc(db, "cases", id))
 
             setCases((prev) => prev.filter((item) => item.id !== id))
-
+            setLikedList((prev) => prev.filter((item) => item.id !== id))
             setSnackOpen(true)
-
         } catch (error) {
             console.error("Delete error:", error)
         } finally {
             setDeletingId(null)
         }
     }
-    const timeAgo = (timestamp) => {
-        if (!timestamp) return ""
 
-        const now = new Date()
-        const past =
-            typeof timestamp.toDate === "function"
-                ? timestamp.toDate()
-                : new Date(timestamp)
+    // Stats come from the real data now
+    const casesCount = cases.length
+    const likesReceived = cases.reduce((sum, c) => sum + (c.likesCount || 0), 0)
 
-        const seconds = Math.floor((now - past) / 1000)
+    const tabs = [
+        { key: "cases", label: "Cases", icon: <LuLayoutGrid /> },
+        { key: "liked", label: "Liked", icon: <FaRegHeart /> },
+    ]
 
-        const minutes = Math.floor(seconds / 60)
-        const hours = Math.floor(minutes / 60)
-        const days = Math.floor(hours / 24)
-
-        if (seconds < 60) return "Just now"
-        if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`
-        if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`
-        return `${days} day${days > 1 ? "s" : ""} ago`
+    if (authLoading || !user) {
+        return (
+            <section className="min-h-dvh flex items-center justify-center bg-[#f5f5f5] dark:bg-neutral-800">
+                <LuLoaderCircle className="animate-spin text-2xl dark:text-gray-300" />
+            </section>
+        )
     }
 
+    const list = tab === "cases" ? cases : likedList
+    const listLoading = tab === "cases" ? loading : likedLoading
+
     return (
-        <section className="min-h-screen md:px-38 md:py-12 bg-[#f5f5f5] px-2 py-6">
-            <div className="">
-                <div className="w-full max-w-2xl lg:max-w-5xl mx-auto px-4 sm:px-6">
+        <section className="min-h-dvh md:px-8 lg:px-16 md:py-12 bg-[#f5f5f5] dark:bg-neutral-800 px-2 py-6">
 
-                    {/* Top bar: edit icon */}
-                    <div className="flex items-center justify-between mb-2">
-                        <button
-                            type="button"
-                            aria-label="Edit profile"
-                            className="p-2 -ml-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
-                        >
-                            <LuPencil className="text-2xl sm:text-[23px]" />
-                        </button>
-                    </div>
+            {/* Profile header */}
+            <div className="w-full max-w-2xl lg:max-w-5xl mx-auto px-4 sm:px-6">
 
-                    {/* Info (left) + avatar (right) */}
-                    <div className="flex items-center justify-between gap-4 sm:gap-8">
-
-                        <div className="min-w-0 flex-1">
-                            <h1 className="truncate text-2xl sm:text-3xl md:text-4xl font-bold text-[#233D4C] dark:text-white">
-                                {user?.displayName || "User"}
-                            </h1>
-
-                            <p className="truncate mt-1 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-                                {user?.email}
-                            </p>
-
-                            {/* Stats */}
-                            <div className="mt-3 md:mt-5 flex items-center gap-6 sm:gap-8">
-                                <div>
-                                    <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
-                                        2
-                                    </p>
-                                    <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
-                                        Cases
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
-                                        234
-                                    </p>
-                                    <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
-                                        Likes
-                                    </p>
-                                </div>
-                            </div>
-
-                            <p className="mt-4 text-xs sm:text-sm font-semibold text-gray-500 dark:text-gray-400">
-                                Member since 2026
-                            </p>
-                        </div>
-
-                        <Avatar
-                            alt={user?.displayName}
-                            src={user?.photoURL}
-                            className="shrink-0"
-                            sx={{
-                                width: { xs: 88, sm: 120, md: 140, lg: 180 },
-                                height: { xs: 88, sm: 120, md: 140, lg: 180 },
-                            }}
-                        />
-                    </div>
+                {/* Top bar: edit icon */}
+                <div className="flex items-center justify-between mb-2">
+                    <button
+                        type="button"
+                        aria-label="Edit profile"
+                        className="p-2 -ml-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                    >
+                        <LuPencil className="text-2xl sm:text-[23px]" />
+                    </button>
                 </div>
 
-                {/* Buttons */}
-                {/*<form> <button onClick={() => signOut()} className=" hover:-translate-y-2 bg-[#233D4C] text-[#f5f5f5] font-semibold md:px-6 md:py-2 rounded-lg hover:opacity-90 duration-300 transition cursor-pointer text-sm md:text-base px-4 py-1 mb-8" type='submit'>
-                    Logout </button>
-                </form> */}
-            </div>
-            {/* Divider */}
-            <hr className="my-8 text-gray-400" />
+                {/* Info (left) + avatar (right) */}
+                <div className="flex items-center justify-between gap-4 sm:gap-8">
 
-            <div className="max-w-7xl mx-auto min-h-[50dvh]">
+                    <div className="min-w-0 flex-1">
+                        <h1 className="truncate text-2xl sm:text-3xl md:text-4xl font-bold text-[#233D4C] dark:text-white">
+                            {user?.displayName || "User"}
+                        </h1>
 
-                {/* Header */}
-                <div className="mb-10 text-center">
-
-                    <h1 className="md:text-3xl font-bold text-[#233D4C] text-xl">
-                        Your Vault
-                    </h1>
-
-                    <p className="text-gray-600 md:mt-2 max-md:text-md">
-                        Manage the cases you've shared.
-                    </p>
-
-                </div>
-
-
-                {/* Loading */}
-                {loading ? (
-
-                    <span className="flex items-center justify-center gap-2 mt-20">
-                        <LuLoaderCircle className="animate-spin text-xl" />
-                        <p>Loading your cases...</p>
-                    </span>
-
-                ) : cases.length === 0 ? (
-
-                    /* Empty Vault */
-
-                    <div className="text-center mt-20 space-y-3">
-
-                        <p className="md:text-lg text-gray-600 text-md">
-                            You haven't posted any cases yet.
+                        <p className="truncate mt-1 text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                            {user?.email}
                         </p>
 
-                        <Link
-                            href="/writecase"
-                            className="bg-[#233D4C] text-white px-5 py-2 rounded-lg max-md:text-md"
-                        >
-                            Post Your First Case
-                        </Link>
+                        {/* Stats */}
+                        <div className="mt-3 md:mt-5 flex items-center gap-6 sm:gap-8">
+                            <div>
+                                <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
+                                    {loading ? "–" : casesCount}
+                                </p>
+                                <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                    Cases
+                                </p>
+                            </div>
 
+                            <div>
+                                <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
+                                    {loading ? "–" : likesReceived}
+                                </p>
+                                <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                    Likes
+                                </p>
+                            </div>
+                        </div>
+
+                        <p className="mt-4 text-xs sm:text-sm font-semibold text-gray-500 dark:text-gray-400">
+                            Member since 2026
+                        </p>
+                    </div>
+
+                    <Avatar
+                        alt={user?.displayName}
+                        src={user?.photoURL}
+                        className="shrink-0"
+                        sx={{
+                            width: { xs: 88, sm: 120, md: 140, lg: 180 },
+                            height: { xs: 88, sm: 120, md: 140, lg: 180 },
+                        }}
+                    />
+                </div>
+            </div>
+
+            {/* Tabs */}
+            <div
+                role="tablist"
+                className="max-w-7xl mx-auto mt-8 mb-8 flex border-b border-gray-300 dark:border-neutral-700"
+            >
+                {tabs.map((t) => {
+                    const active = tab === t.key
+                    return (
+                        <button
+                            key={t.key}
+                            role="tab"
+                            type="button"
+                            aria-selected={active}
+                            aria-label={t.label}
+                            onClick={() => setTab(t.key)}
+                            className={`flex-1 flex items-center justify-center gap-2 py-3 -mb-px border-b-2 text-xl transition cursor-pointer ${active
+                                ? "border-[#233D4C] text-[#233D4C] dark:border-white dark:text-white"
+                                : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                }`}
+                        >
+                            {t.icon}
+                            <span className="hidden sm:inline text-sm font-semibold">
+                                {t.label}
+                            </span>
+                        </button>
+                    )
+                })}
+            </div>
+
+            {/* Tab content */}
+            <div className="max-w-7xl mx-auto min-h-[50dvh]">
+
+                {listLoading ? (
+
+                    <span className="flex items-center justify-center gap-2 mt-20 dark:text-gray-300">
+                        <LuLoaderCircle className="animate-spin text-xl" />
+                        <p>{tab === "cases" ? "Loading your cases..." : "Loading liked cases..."}</p>
+                    </span>
+
+                ) : list.length === 0 ? (
+
+                    <div className="text-center mt-20 space-y-3">
+                        {tab === "cases" ? (
+                            <>
+                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                    You haven't posted any cases yet.
+                                </p>
+                                <Link
+                                    href="/writecase"
+                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                                >
+                                    Post Your First Case
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                    Cases you like will show up here.
+                                </p>
+                                <Link
+                                    href="/explore"
+                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                                >
+                                    Explore Cases
+                                </Link>
+                            </>
+                        )}
                     </div>
 
                 ) : (
 
-                    /* Case Cards */
-
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                        {cases.map((caseItem) => (
-
-                            <div
+                        {list.map((caseItem) => (
+                            <CaseCard
                                 key={caseItem.id}
-                                className="bg-[#f5f5f5] rounded-xl p-5 shadow-md relative pb-10  bg-white"
-                            >
-
-                                {/* Author */}
-
-                                <div className="flex gap-3 md:gap-4 items-center mb-4">
-
-                                    <Avatar
-                                        alt={caseItem.author}
-                                        src={caseItem.image}
-                                        sx={{
-                                            width: 55,
-                                            height: 55,
-                                        }}
-                                    />
-
-                                    <div>
-
-                                        <p
-                                            className={`mt-4 text-base md:text-lg text-[#233D4C]  ${font.className} antialiased font-base`}
-                                        >
-                                            {caseItem.author}
-                                        </p>
-                                        <p className='text-xs text-yellow-800'>Occurance Date:{`  `}<span className="">
-                                            {caseItem.date}
-                                        </span></p>
-                                        <span className="md:text-sm text-gray-800 capitalize text-xs">
-                                            {caseItem.category}
-                                        </span>
-
-                                    </div>
-
-                                </div>
-
-
-                                {/* Title */}
-
-                                <h2 className="font-bold text-md md:text-lg text-yellow-700 mb-2 capitalize">
-                                    {caseItem.title}
-                                </h2>
-
-
-                                {/* Description */}
-
-                                <p className="text-gray-900 text-md md:text-base italic mx-auto 
-                                                overflow-hidden 
-                                                [display:-webkit-box] 
-                                                [-webkit-line-clamp:10] 
-                                                md:[-webkit-line-clamp:8] 
-                                                [-webkit-box-orient:vertical]">
-                                    {caseItem.description}
-                                </p>
-
-
-                                {/* Read More */}
-
-                                <Link className='md:text-sm text-xs underline text-red-500' href={`/explore/${caseItem.id}`}>Read more
-                                </Link>
-
-                                {/* Timestamp */}
-
-                                <p className="text-xs font-semibold text-gray-500 mt-3  bottom-3 right-4 absolute">
-                                    {timeAgo(caseItem.createdAt)}
-                                </p>
-
-
-                                {/* Delete Button */}
-
-                                <div className="absolute top-3 right-3 flex items-center md:gap-3 gap-1">
-                                    <Link
-                                        //onClick={}
-                                        //disabled={}
-                                        href={`/vault/${caseItem.id}`}
-                                        className=" text-[#f5f5f5]"
-                                    >
-                                        <LuPencil className="text-lg text-[#233D4C]" />
-
-                                    </Link>
-                                    <button
-                                        onClick={() => handleDelete(caseItem.id)}
-                                        disabled={deletingId === caseItem.id}
-                                        className=" text-red-700"
-                                    >
-
-                                        {deletingId === caseItem.id ? (
-
-                                            <CircularProgress
-                                                size={20}
-                                                sx={{ color: "red" }}
-                                            />
-
-                                        ) : (
-
-                                            <IoTrashOutline className="text-lg" />
-
-                                        )}
-
-                                    </button>
-                                </div>
-                                <div className='flex items-center bottom-3 left-6 absolute'>
-                                    <p className="flex items-center gap-1 mt-3">
-
-                                        {likedCases[caseItem.id] ? (
-                                            <FaHeart
-                                                className="text-red-500 cursor-pointer"
-                                                onClick={() => toggleLike(caseItem.id)}
-                                            />
-                                        ) : (
-                                            <FaRegHeart
-                                                className="cursor-pointer"
-                                                onClick={() => toggleLike(caseItem.id)}
-                                            />
-                                        )}
-
-                                        <span className="text-sm text-gray-800">
-                                            {caseItem.likesCount || 0}
-                                        </span>
-
-                                    </p>
-                                </div>
-
-                            </div>
-
+                                caseItem={caseItem}
+                                liked={!!likedCases[caseItem.id]}
+                                isOwner={caseItem.userId === uid}
+                                deleting={deletingId === caseItem.id}
+                                onToggleLike={toggleLike}
+                                onDelete={handleDelete}
+                            />
                         ))}
-
                     </div>
 
                 )}
 
-
                 {/* Snackbar */}
-
-                <Snackbar
-                    open={snackOpen}
-                    autoHideDuration={4000}
-                    onClose={handleClose}
-                >
-
-                    <MuiAlert
-                        severity="success"
-                        variant="filled"
-                        onClose={handleClose}
-                    >
-
+                <Snackbar open={snackOpen} autoHideDuration={4000} onClose={handleClose}>
+                    <MuiAlert severity="success" variant="filled" onClose={handleClose}>
                         Deleted Successfully!!!
-
                     </MuiAlert>
-
                 </Snackbar>
 
             </div>
-
-
         </section>
-    );
+    )
 }
-
 
 export default page
