@@ -12,8 +12,8 @@ import Link from "next/link"
 import { IoTrashOutline } from "react-icons/io5"
 import { LuLoaderCircle } from "react-icons/lu"
 import { Montserrat, Patua_One } from "next/font/google"
-import { IoPencilOutline } from "react-icons/io5"
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
+import { LuPencil } from "react-icons/lu" 
 
 
 const font = Patua_One({
@@ -180,109 +180,68 @@ const page = () => {
     return (
         <section className="min-h-screen md:px-38 md:py-12 bg-[#f5f5f5] px-2 py-6">
             <div className="">
+                <div className="w-full max-w-2xl lg:max-w-5xl mx-auto px-4 sm:px-6">
 
-<div className="w-full max-w-5xl mx-auto px-4">
+                    {/* Top bar: edit icon */}
+                    <div className="flex items-center justify-between mb-2">
+                        <button
+                            type="button"
+                            aria-label="Edit profile"
+                            className="p-2 -ml-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                        >
+                            <LuPencil className="text-2xl sm:text-[23px]" />
+                        </button>
+                    </div>
 
-    {/* PROFILE HEADER */}
-    <div className="grid grid-cols-[1fr_auto] items-start gap-3 sm:gap-6">
+                    {/* Info (left) + avatar (right) */}
+                    <div className="flex items-center justify-between gap-4 sm:gap-8">
 
-        {/* LEFT: USER DETAILS */}
-        <div className="min-w-0 flex flex-col">
+                        <div className="min-w-0 flex-1">
+                            <h1 className="truncate text-2xl sm:text-3xl md:text-4xl font-bold text-[#233D4C] dark:text-white">
+                                {user?.displayName || "User"}
+                            </h1>
 
-            {/* NAME + EDIT */}
-            <div className="flex items-center gap-2 flex-wrap">
+                            <p className="truncate mt-1 text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                {user?.email}
+                            </p>
 
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#233D4C] truncate">
-                    {user?.displayName || "CaseVault User"}
-                </h1>
+                            {/* Stats */}
+                            <div className="mt-3 md:mt-5 flex items-center gap-6 sm:gap-8">
+                                <div>
+                                    <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
+                                        2
+                                    </p>
+                                    <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                        Cases
+                                    </p>
+                                </div>
 
-                {/* MOBILE EDIT */}
-                <button className="md:hidden text-xs sm:text-sm px-3 py-1 bg-gray-200 dark:bg-gray-700 rounded-full font-semibold">
-                    Edit
-                </button>
+                                <div>
+                                    <p className={`text-lg sm:text-xl md:text-2xl font-bold text-[#233D4C] dark:text-white ${num.className}`}>
+                                        234
+                                    </p>
+                                    <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                        Likes
+                                    </p>
+                                </div>
+                            </div>
 
-            </div>
+                            <p className="mt-4 text-xs sm:text-sm font-semibold text-gray-500 dark:text-gray-400">
+                                Member since 2026
+                            </p>
+                        </div>
 
-            {/* EMAIL / USERNAME */}
-            <p className="text-gray-500 dark:text-gray-400 font-medium text-sm sm:text-base mt-1 break-all">
-                {user?.email}
-            </p>
-
-            {/* STATISTICS */}
-            <div className="flex items-center gap-5 sm:gap-8 mt-5 sm:mt-7">
-
-                <div>
-                    <p className={`text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white ${num.className}`}>
-                        2
-                    </p>
-                    <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm md:text-base">
-                        Case Written
-                    </p>
+                        <Avatar
+                            alt={user?.displayName}
+                            src={user?.photoURL}
+                            className="shrink-0"
+                            sx={{
+                                width: { xs: 88, sm: 120, md: 140, lg: 180 },
+                                height: { xs: 88, sm: 120, md: 140, lg: 180 },
+                            }}
+                        />
+                    </div>
                 </div>
-
-                <div>
-                    <p className={`text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white ${num.className}`}>
-                        234
-                    </p>
-                    <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm md:text-base">
-                        Likes
-                    </p>
-                </div>
-
-            </div>
-
-        </div>
-
-        {/* RIGHT: PROFILE IMAGE */}
-        <div className="flex justify-end">
-
-            <Avatar
-                alt={user?.displayName || "Profile picture"}
-                src={user?.photoURL || user?.photoUrl || ""}
-                sx={{
-                    width: {
-                        xs: 100,
-                        sm: 120,
-                        md: 160,
-                        lg: 180
-                    },
-                    height: {
-                        xs: 100,
-                        sm: 120,
-                        md: 160,
-                        lg: 180
-                    }
-                }}
-            />
-
-        </div>
-
-    </div>
-
-    {/* PROFILE ACTIONS */}
-    <div className="mt-6 sm:mt-8 flex flex-col items-start gap-4">
-
-        {/* BIO */}
-        <button className="flex items-center gap-2 bg-gray-200 dark:bg-gray-800 rounded-full px-4 py-3 text-sm sm:text-base text-gray-700 dark:text-gray-300 max-w-full">
-            <span className="text-xl">+</span>
-            <span className="font-semibold whitespace-nowrap">Add bio</span>
-            <span className="text-gray-400">·</span>
-            <span className="truncate">Add something about yourself...</span>
-        </button>
-
-        {/* DESKTOP EDIT */}
-        <button className="hidden md:block bg-[#F97316] text-[#0F172A] px-6 py-2 rounded-lg font-semibold hover:opacity-90 transition duration-300">
-            Edit Profile
-        </button>
-
-        {/* MEMBER SINCE */}
-        <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
-            Member since 2026
-        </p>
-
-    </div>
-
-</div>
 
                 {/* Buttons */}
                 {/*<form> <button onClick={() => signOut()} className=" hover:-translate-y-2 bg-[#233D4C] text-[#f5f5f5] font-semibold md:px-6 md:py-2 rounded-lg hover:opacity-90 duration-300 transition cursor-pointer text-sm md:text-base px-4 py-1 mb-8" type='submit'>
@@ -420,13 +379,13 @@ const page = () => {
                                         href={`/vault/${caseItem.id}`}
                                         className=" text-[#f5f5f5]"
                                     >
-                                        <MdModeEdit className="text-lg text-[#000]" />
+                                        <LuPencil className="text-lg text-[#233D4C]" />
 
                                     </Link>
                                     <button
                                         onClick={() => handleDelete(caseItem.id)}
                                         disabled={deletingId === caseItem.id}
-                                        className=" text-red-500"
+                                        className=" text-red-700"
                                     >
 
                                         {deletingId === caseItem.id ? (
