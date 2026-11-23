@@ -2,12 +2,12 @@
 import React, { useEffect, useRef, useState } from "react"
 import {
   collection, getDocs, orderBy, query,
-  doc, getDoc, increment, writeBatch
+  doc, getDoc, increment, writeBatch, serverTimestamp
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
 import { Avatar } from "@mui/material"
 import { Patua_One } from "next/font/google"
-import { LuLoaderCircle } from "react-icons/lu"
+import CaseSkeleton from "@/components/CaseSkeleton"
 import Link from "next/link"
 import { FaRegHeart } from "react-icons/fa6"
 import { FaHeart } from "react-icons/fa"
@@ -47,7 +47,7 @@ const Client = () => {
         )
       })
 
-  // 1. Load the cases once (works for signed-in and signed-out visitors)
+  // Load the cases once (works for signed-in and signed-out visitors)
   useEffect(() => {
     const fetchCases = async () => {
       try {
@@ -123,16 +123,19 @@ const Client = () => {
     )
 
     try {
-      // 2. save to the database (like document + count succeed or fail together)
+      // Save to the database (like document + count succeed or fail together)
       const caseRef = doc(db, "cases", caseId)
       const likeRef = doc(db, "cases", caseId, "likes", uid)
+      const userLikeRef = doc(db, "users", uid, "likedCases", caseId)
       const batch = writeBatch(db)
 
       if (wasLiked) {
         batch.delete(likeRef)
+        batch.delete(userLikeRef)
         batch.update(caseRef, { likesCount: increment(-1) })
       } else {
         batch.set(likeRef, { likedAt: new Date() })
+        batch.set(userLikeRef, { likedAt: serverTimestamp() })
         batch.update(caseRef, { likesCount: increment(1) })
       }
 
@@ -234,10 +237,9 @@ const Client = () => {
           {/* Case Cards */}
           {
             loading ?
-              <span className='flex items-center justify-center gap-1 md:mt-20 mt-10 dark:text-gray-300'>
-                <LuLoaderCircle className='text-xl animate-spin text-center' />
-                <p>loading...</p>
-              </span>
+              <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => <CaseSkeleton key={i} />)}
+              </div>
               :
               <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
                 {filteredCases.length === 0 ? (
@@ -303,11 +305,8 @@ const Client = () => {
                             <p className="md:text-lg text-gray-500 mt-[3px] cursor-pointer">
                               <CommentsDrawer
                                 postId={caseItem.id}
-                                count={
-                                  <span className="md:text-lg text-2xl text-gray-500 dark:text-gray-300">
-                                    {caseItem.commentsCount || 0}
-                                  </span>
-                                }
+                                count=
+                                {caseItem.commentsCount || 0}
                                 onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
                               />
                             </p>

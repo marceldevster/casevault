@@ -53,7 +53,10 @@ export default function ClientComments({ id, onCountChange }) {
 
                 setComments(data)
                 onCountChange?.(data.length)
-                setLoading(false)
+                
+                setTimeout(() => {
+                    setLoading(false)
+                }, 600)
             },
             (error) => {
                 console.error("Snapshot error:", error)

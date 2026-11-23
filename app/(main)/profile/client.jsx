@@ -15,6 +15,7 @@ import { LuLoaderCircle, LuPencil, LuLayoutGrid } from "react-icons/lu"
 import { Montserrat, Patua_One } from "next/font/google"
 import { FaHeart, FaRegHeart } from "react-icons/fa6"
 import { useRequireAuth } from "@/context/AuthContext"
+import CaseSkeleton from "@/components/CaseSkeleton"
 
 const font = Patua_One({
     subsets: ["latin"],
@@ -403,7 +404,7 @@ const page = () => {
                             onClick={() => setTab(t.key)}
                             className={`flex-1 flex items-center justify-center gap-2 py-3 -mb-px border-b-2 text-xl transition cursor-pointer ${active
                                 ? "border-[#233D4C] text-[#233D4C] dark:border-white dark:text-white"
-                                : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                : "border-transparent text-[#233D4C]/60 hover:text-[#233D4C] dark:hover:text-[#233D4C]"
                                 }`}
                         >
                             {t.icon}
@@ -420,10 +421,15 @@ const page = () => {
 
                 {listLoading ? (
 
-                    <span className="flex items-center justify-center gap-2 mt-20 dark:text-gray-300">
-                        <LuLoaderCircle className="animate-spin text-xl" />
-                        <p>{tab === "cases" ? "Loading your cases..." : "Loading liked cases..."}</p>
-                    </span>
+                    <div
+                        role="status"
+                        aria-label={tab === "cases" ? "Loading your cases" : "Loading liked cases"}
+                        className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    >
+                        {[1, 2, 3].map((i) => (
+                            <CaseSkeleton key={i} />
+                        ))}
+                    </div>
 
                 ) : list.length === 0 ? (
 
