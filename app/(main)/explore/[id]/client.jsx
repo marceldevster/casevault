@@ -192,7 +192,7 @@ const Client = ({ post, id }) => {
                   <div className="flex justify-between">
                     <div className="flex gap-3">
                       <img
-                        src={c.userImage || "/default-avatar.png"}
+                        src={c.userImage || "/default-avatar.svg"}
                         alt="user"
                         className="w-8 h-8 rounded-full md:h-10 md:w-10"
                       />

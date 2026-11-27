@@ -7,6 +7,7 @@ import {
   useColorScheme,
 } from '@mui/material/styles'
 import { AuthProvider } from '@/context/AuthContext'
+import AuthDrawer from '@/components/auth/AuthDrawer'
 
 const muiTheme = createTheme({
   cssVariables: { colorSchemeSelector: 'class' },
@@ -30,7 +31,10 @@ export default function Provider({ children }) {
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <MuiThemeProvider theme={muiTheme}>
         <MuiModeSync />
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+           <AuthDrawer />
+        </AuthProvider>
       </MuiThemeProvider>
     </ThemeProvider>
   )

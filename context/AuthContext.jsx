@@ -1,15 +1,25 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/config/firebase";
 
-const AuthContext = createContext({ user: null, loading: true });
+const AuthContext = createContext({
+    user: null,
+    loading: true,
+    refreshUser: async () => {},
+    authOpen: false,
+    authMode: "signin",
+    openAuth: () => {},
+    closeAuth: () => {},
+});
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [, setVersion] = useState(0);
+    const [authOpen, setAuthOpen] = useState(false);
+    const [authMode, setAuthMode] = useState("signin");
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (u) => {
@@ -27,8 +37,17 @@ export function AuthProvider({ children }) {
         setVersion((v) => v + 1);
     };
 
+    const openAuth = useCallback((mode = "signin") => {
+        setAuthMode(mode);
+        setAuthOpen(true);
+    }, []);
+
+    const closeAuth = useCallback(() => setAuthOpen(false), []);
+
     return (
-        <AuthContext.Provider value={{ user, loading }}>
+        <AuthContext.Provider
+            value={{ user, loading, refreshUser, authOpen, authMode, openAuth, closeAuth }}
+        >
             {children}
         </AuthContext.Provider>
     );
@@ -36,19 +55,21 @@ export function AuthProvider({ children }) {
 
 export const useAuth = () => useContext(AuthContext);
 
-// For pages that need a signed-in user
+// Pages that need a signed-in user: send visitors home and open the sign-in drawer
 export function useRequireAuth() {
-    const { user, loading } = useAuth();
+    const { user, loading, openAuth } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
-        if (!loading && !user) router.replace("/signin");
-    }, [loading, user, router]);
+        if (!loading && !user) {
+            router.replace("/");
+            openAuth("signin");
+        }
+    }, [loading, user, router, openAuth]);
 
     return { user, loading };
 }
 
-// For /signin and /signup: send signed-in users away
 export function useGuestOnly() {
     const { user, loading } = useAuth();
     const router = useRouter();

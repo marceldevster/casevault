@@ -15,6 +15,7 @@ import { db } from "@/config/firebase"
 import { IoTrashOutline } from "react-icons/io5"
 import { FaPaperPlane } from "react-icons/fa"
 import { useAuth } from "@/context/AuthContext"
+import { defaultAvatar } from "@/lib/avatar"
 
 export default function ClientComments({ id, onCountChange }) {
     const { user } = useAuth()
@@ -53,7 +54,7 @@ export default function ClientComments({ id, onCountChange }) {
 
                 setComments(data)
                 onCountChange?.(data.length)
-                
+
                 setTimeout(() => {
                     setLoading(false)
                 }, 600)
@@ -230,9 +231,13 @@ export default function ClientComments({ id, onCountChange }) {
 
                                         {/* USER IMAGE */}
                                         <img
-                                            src={c.userImage || "/default-avatar.png"}
-                                            alt={`${c.userName || "User"}'s avatar`}
-                                            className="w-8 h-8 rounded-full object-cover shrink-0"
+                                            src={c.userImage || defaultAvatar(c.userName || "user")}
+                                            alt={c.userName || "user"}
+                                            onError={(e) => {
+                                                e.currentTarget.onerror = null
+                                                e.currentTarget.src = "/default-avatar.svg"
+                                            }}
+                                            className="w-8 h-8 rounded-full"
                                         />
 
                                         <div className="flex items-center min-w-0">

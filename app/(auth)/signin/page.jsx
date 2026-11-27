@@ -1,8 +1,6 @@
-import React from "react";
-import Client from "./client";
+// signin/page.jsx
+import OpenAuthRedirect from "@/components/auth/OpenAuthRedirect"
 
-const page = () => {
-    return <Client />;
-};
-
-export default page;
+export default function Page() {
+    return <OpenAuthRedirect mode="signin" />
+}

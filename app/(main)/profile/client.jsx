@@ -11,11 +11,16 @@ import Snackbar from "@mui/material/Snackbar"
 import MuiAlert from "@mui/material/Alert"
 import Link from "next/link"
 import { IoTrashOutline } from "react-icons/io5"
-import { LuLoaderCircle, LuPencil, LuLayoutGrid } from "react-icons/lu"
+import { LuLoaderCircle, LuPencil, LuLayoutGrid, LuX } from "react-icons/lu"
 import { Montserrat, Patua_One } from "next/font/google"
 import { FaHeart, FaRegHeart } from "react-icons/fa6"
 import { useRequireAuth } from "@/context/AuthContext"
 import CaseSkeleton from "@/components/CaseSkeleton"
+import Reveal, { useColumns } from "@/components/Reveal"
+import Dialog from "@mui/material/Dialog"
+import UpdateProfile from "./Update"
+import useLikedCases from "@/lib/useLikedCases"
+import { defaultAvatar } from "@/lib/avatar"
 
 const font = Patua_One({
     subsets: ["latin"],
@@ -51,13 +56,13 @@ const byNewest = (a, b) =>
 
 // One card, used by both tabs
 const CaseCard = ({ caseItem, liked, isOwner, deleting, onToggleLike, onDelete }) => (
-    <div className="rounded-xl p-5 shadow-md relative pb-10 bg-white dark:bg-neutral-900">
+    <div className="h-full rounded-xl p-5 shadow-md relative pb-10 bg-white dark:bg-neutral-900">
 
         {/* Author */}
         <div className="flex gap-3 md:gap-4 items-center mb-4">
             <Avatar
                 alt={caseItem.author}
-                src={caseItem.image}
+                src={caseItem.image || defaultAvatar(caseItem.author || "user")}
                 sx={{ width: 55, height: 55 }}
             />
 
@@ -156,7 +161,7 @@ const page = () => {
     const [likedLoading, setLikedLoading] = useState(false)
     const [likedLoaded, setLikedLoaded] = useState(false)
 
-    const [likedCases, setLikedCases] = useState({})
+    const { likedCases, setLikedCases, likesReady } = useLikedCases(uid)
     const pendingLikes = useRef(new Set())
 
     const [deletingId, setDeletingId] = useState(null)
@@ -177,16 +182,6 @@ const page = () => {
                     .sort(byNewest)
 
                 setCases(userCases)
-
-                const snaps = await Promise.all(
-                    userCases.map((c) => getDoc(doc(db, "cases", c.id, "likes", uid)))
-                )
-
-                const likedMap = {}
-                snaps.forEach((snap, index) => {
-                    if (snap.exists()) likedMap[userCases[index].id] = true
-                })
-                setLikedCases((prev) => ({ ...prev, ...likedMap }))
             } catch (error) {
                 console.error("Error fetching vault cases:", error)
             } finally {
@@ -199,16 +194,17 @@ const page = () => {
 
     // Liked tab: loaded the first time it is opened
     useEffect(() => {
-        if (tab !== "liked" || likedLoaded || !uid) return
+        if (tab !== "liked" || likedLoaded || !uid || !likesReady) return
 
         const fetchLiked = async () => {
             setLikedLoading(true)
             try {
-                const q = query(
-                    collection(db, "users", uid, "likedCases"),
-                    orderBy("likedAt", "desc")
+                const likedSnap = await getDocs(
+                    query(
+                        collection(db, "users", uid, "likedCases"),
+                        orderBy("likedAt", "desc")
+                    )
                 )
-                const likedSnap = await getDocs(q)
 
                 const caseSnaps = await Promise.all(
                     likedSnap.docs.map((d) => getDoc(doc(db, "cases", d.id)))
@@ -219,11 +215,6 @@ const page = () => {
                     .map((s) => ({ id: s.id, ...s.data() }))
 
                 setLikedList(list)
-                setLikedCases((prev) => {
-                    const next = { ...prev }
-                    list.forEach((c) => { next[c.id] = true })
-                    return next
-                })
                 setLikedLoaded(true)
             } catch (error) {
                 console.error("Error fetching liked cases:", error)
@@ -233,7 +224,7 @@ const page = () => {
         }
 
         fetchLiked()
-    }, [tab, uid, likedLoaded])
+    }, [tab, uid, likedLoaded, likesReady])
 
     const patchCount = (list, caseId, delta) =>
         list.map((item) =>
@@ -299,6 +290,8 @@ const page = () => {
             setDeletingId(null)
         }
     }
+    // Opens edit profile dialog
+    const [editOpen, setEditOpen] = useState(false)
 
     // Stats come from the real data now
     const casesCount = cases.length
@@ -308,7 +301,7 @@ const page = () => {
         { key: "cases", label: "Cases", icon: <LuLayoutGrid /> },
         { key: "liked", label: "Liked", icon: <FaRegHeart /> },
     ]
-
+    const cols = useColumns()
     if (authLoading || !user) {
         return (
             <section className="min-h-dvh flex items-center justify-center bg-[#f5f5f5] dark:bg-neutral-800">
@@ -321,7 +314,7 @@ const page = () => {
     const listLoading = tab === "cases" ? loading : likedLoading
 
     return (
-        <section className="min-h-dvh md:px-8 lg:px-16 md:py-12 bg-[#f5f5f5] dark:bg-neutral-800 px-2 py-6">
+        <section className="min-h-dvh overflow-x-clip md:px-8 lg:px-16 md:py-12 bg-[#f5f5f5] dark:bg-neutral-800 px-2 py-6">
 
             {/* Profile header */}
             <div className="w-full max-w-2xl lg:max-w-5xl mx-auto px-4 sm:px-6">
@@ -331,6 +324,7 @@ const page = () => {
                     <button
                         type="button"
                         aria-label="Edit profile"
+                        onClick={() => setEditOpen(true)}
                         className="p-2 -ml-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
                     >
                         <LuPencil className="text-2xl sm:text-[23px]" />
@@ -388,9 +382,43 @@ const page = () => {
             </div>
 
             {/* Tabs */}
+            {/* Tabs: pill switch on phones */}
+            <div role="tablist" aria-label="Profile sections" className="md:hidden max-w-7xl mx-auto mt-8 mb-8">
+                <div className="relative grid grid-cols-2 rounded-full p-1 bg-gray-200 dark:bg-neutral-700">
+
+                    {/* the sliding pill behind the active tab */}
+                    <span
+                        aria-hidden="true"
+                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#233D4C] dark:bg-neutral-900 shadow-sm transition-transform duration-300 ease-out ${tab === "liked" ? "translate-x-full" : "translate-x-0"}`}
+                    />
+
+                    {tabs.map((t) => {
+                        const active = tab === t.key
+                        return (
+                            <button
+                                key={t.key}
+                                role="tab"
+                                type="button"
+                                aria-selected={active}
+                                aria-label={t.label}
+                                onClick={() => setTab(t.key)}
+                                className={`relative z-10 flex w-full items-center justify-center rounded-full py-3 text-xl transition-colors duration-300 cursor-pointer ${active
+                                    ? "text-white"
+                                    : "text-gray-500 dark:text-gray-400"
+                                    }`}
+                            >
+                                {t.icon}
+                            </button>
+                        )
+                    })}
+                </div>
+            </div>
+
+            {/* Tabs: underline style on tablet and desktop */}
             <div
                 role="tablist"
-                className="max-w-7xl mx-auto mt-8 mb-8 flex border-b border-gray-300 dark:border-neutral-700"
+                aria-label="Profile sections"
+                className="hidden md:flex max-w-7xl mx-auto mt-8 mb-8 border-b border-gray-300 dark:border-neutral-700"
             >
                 {tabs.map((t) => {
                     const active = tab === t.key
@@ -404,13 +432,11 @@ const page = () => {
                             onClick={() => setTab(t.key)}
                             className={`flex-1 flex items-center justify-center gap-2 py-3 -mb-px border-b-2 text-xl transition cursor-pointer ${active
                                 ? "border-[#233D4C] text-[#233D4C] dark:border-white dark:text-white"
-                                : "border-transparent text-[#233D4C]/60 hover:text-[#233D4C] dark:hover:text-[#233D4C]"
+                                : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                                 }`}
                         >
                             {t.icon}
-                            <span className="hidden sm:inline text-sm font-semibold">
-                                {t.label}
-                            </span>
+                            <span className="text-sm font-semibold">{t.label}</span>
                         </button>
                     )
                 })}
@@ -464,16 +490,17 @@ const page = () => {
                 ) : (
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {list.map((caseItem) => (
-                            <CaseCard
-                                key={caseItem.id}
-                                caseItem={caseItem}
-                                liked={!!likedCases[caseItem.id]}
-                                isOwner={caseItem.userId === uid}
-                                deleting={deletingId === caseItem.id}
-                                onToggleLike={toggleLike}
-                                onDelete={handleDelete}
-                            />
+                        {list.map((caseItem, index) => (
+                            <Reveal key={caseItem.id} index={index} cols={cols}>
+                                <CaseCard
+                                    caseItem={caseItem}
+                                    liked={!!likedCases[caseItem.id]}
+                                    isOwner={caseItem.userId === uid}
+                                    deleting={deletingId === caseItem.id}
+                                    onToggleLike={toggleLike}
+                                    onDelete={handleDelete}
+                                />
+                            </Reveal>
                         ))}
                     </div>
 
@@ -487,6 +514,37 @@ const page = () => {
                 </Snackbar>
 
             </div>
+            <Dialog
+                open={editOpen}
+                onClose={() => setEditOpen(false)}
+                fullWidth
+                maxWidth="xs"
+                slotProps={{
+                    paper: {
+                        sx: {
+                            borderRadius: "16px",
+                            bgcolor: "#233D4C",
+                            backgroundImage: "none",
+                            m: 2,
+                        },
+                    },
+                }}
+            >
+                <div className="relative px-5 sm:px-8 py-6 text-[#f5f5f5]">
+                    <button
+                        type="button"
+                        aria-label="Close"
+                        onClick={() => setEditOpen(false)}
+                        className="absolute top-4 right-4 p-2 rounded-full text-gray-300 hover:bg-white/10 cursor-pointer"
+                    >
+                        <LuX className="text-xl" />
+                    </button>
+
+                    <h2 className="text-xl font-semibold text-center">Edit profile</h2>
+
+                    <UpdateProfile onDone={() => setEditOpen(false)} />
+                </div>
+            </Dialog>
         </section>
     )
 }

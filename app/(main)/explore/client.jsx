@@ -1,31 +1,40 @@
 "use client"
 import React, { useEffect, useRef, useState } from "react"
 import {
-  collection, getDocs, orderBy, query,
-  doc, getDoc, increment, writeBatch, serverTimestamp
+  collection, getDocs, orderBy, query, limit, startAfter,
+  doc, increment, writeBatch, serverTimestamp
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
 import { Avatar } from "@mui/material"
 import { Patua_One } from "next/font/google"
-import CaseSkeleton from "@/components/CaseSkeleton"
 import Link from "next/link"
 import { FaRegHeart } from "react-icons/fa6"
 import { FaHeart } from "react-icons/fa"
 import CommentsDrawer from "@/components/comments/CommentsDrawer"
+import CaseSkeleton from "@/components/CaseSkeleton"
+import Reveal, { useColumns } from "@/components/Reveal"
+import useLikedCases from "@/lib/useLikedCases"
 import { useAuth } from "@/context/AuthContext"
+import { defaultAvatar } from "@/lib/avatar"
 
 const font = Patua_One({
   subsets: ["latin"],
   weight: ["400"],
 })
 
+const PAGE_SIZE = 12
+
 const Client = () => {
   const { user } = useAuth()
   const uid = user?.uid
+  const cols = useColumns()
+  const { likedCases, setLikedCases, likesReady } = useLikedCases(uid)
 
   const [cases, setCases] = useState([])
-  const [likedCases, setLikedCases] = useState({})
+  const [lastDoc, setLastDoc] = useState(null)
+  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
 
   // stops a double tap from sending two likes for the same case
@@ -47,23 +56,29 @@ const Client = () => {
         )
       })
 
-  // Load the cases once (works for signed-in and signed-out visitors)
+  // reads one page of cases (newest first)
+  const fetchPage = async (after) => {
+    const q = after
+      ? query(collection(db, "cases"), orderBy("createdAt", "desc"), startAfter(after), limit(PAGE_SIZE))
+      : query(collection(db, "cases"), orderBy("createdAt", "desc"), limit(PAGE_SIZE))
+
+    const snap = await getDocs(q)
+
+    return {
+      items: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      last: snap.docs[snap.docs.length - 1] || after,
+      more: snap.docs.length === PAGE_SIZE,
+    }
+  }
+
+  // first page
   useEffect(() => {
-    const fetchCases = async () => {
+    const loadFirst = async () => {
       try {
-        const q = query(
-          collection(db, "cases"),
-          orderBy("createdAt", "desc")
-        )
-
-        const querySnapshot = await getDocs(q)
-
-        const casesArray = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }))
-
-        setCases(casesArray)
+        const { items, last, more } = await fetchPage(null)
+        setCases(items)
+        setLastDoc(last)
+        setHasMore(more)
       } catch (error) {
         console.error("Error fetching cases:", error)
       } finally {
@@ -71,41 +86,33 @@ const Client = () => {
       }
     }
 
-    fetchCases()
+    loadFirst()
   }, [])
 
-  // 2. Once cases are loaded and we know who is signed in, check which ones they liked
-  useEffect(() => {
-    if (loading) return
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return
 
-    if (!uid) {
-      setLikedCases({})
-      return
+    try {
+      setLoadingMore(true)
+      const { items, last, more } = await fetchPage(lastDoc)
+
+      setCases((prev) => {
+        const seen = new Set(prev.map((c) => c.id))
+        return [...prev, ...items.filter((c) => !seen.has(c.id))]
+      })
+      setLastDoc(last)
+      setHasMore(more)
+    } catch (error) {
+      console.error("Error loading more cases:", error)
+    } finally {
+      setLoadingMore(false)
     }
-
-    const fetchLikes = async () => {
-      try {
-        const snaps = await Promise.all(
-          cases.map(c => getDoc(doc(db, "cases", c.id, "likes", uid)))
-        )
-
-        const likedMap = {}
-        snaps.forEach((snap, index) => {
-          if (snap.exists()) likedMap[cases[index].id] = true
-        })
-
-        setLikedCases(likedMap)
-      } catch (error) {
-        console.error("Error fetching likes:", error)
-      }
-    }
-
-    fetchLikes()
-  }, [uid, loading])
+  }
 
   // Like / unlike: update the screen first, save in the background, undo if it fails
   const toggleLike = async (caseId) => {
     if (!uid) return alert("Login first")
+    if (!likesReady) return
     if (pendingLikes.current.has(caseId)) return
     pendingLikes.current.add(caseId)
 
@@ -123,7 +130,7 @@ const Client = () => {
     )
 
     try {
-      // Save to the database (like document + count succeed or fail together)
+      // 2. save to the database (all three writes succeed or fail together)
       const caseRef = doc(db, "cases", caseId)
       const likeRef = doc(db, "cases", caseId, "likes", uid)
       const userLikeRef = doc(db, "users", uid, "likedCases", caseId)
@@ -193,7 +200,7 @@ const Client = () => {
   }
 
   return (
-    <main className="min-h-dvh bg-[#f5f5f5] dark:bg-neutral-800">
+    <main className="min-h-dvh overflow-x-clip bg-[#f5f5f5] dark:bg-neutral-800">
       <div className="pt-10 pb-10 lg:pt-24 lg:pb-20 md:pt-20 md:pb-16 min-h-dvh px-4 md:px-6 max-md:text-sm">
         <div className="max-w-7xl mx-auto">
 
@@ -235,93 +242,113 @@ const Client = () => {
           </div>
 
           {/* Case Cards */}
-          {
-            loading ?
-              <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
-                {[1, 2, 3].map((i) => <CaseSkeleton key={i} />)}
-              </div>
-              :
+          {loading ? (
+            <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => <CaseSkeleton key={i} />)}
+            </div>
+          ) : (
+            <>
               <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
                 {filteredCases.length === 0 ? (
-                  <p className='text-gray-700 text-center col-span-full'>
+                  <p className='text-gray-700 dark:text-gray-300 text-center col-span-full'>
                     No result found for "{searchTerm}"
+                    {hasMore && " in the cases loaded so far."}
                   </p>
                 ) : (
-                  filteredCases.map(caseItem => (
-                    <div key={caseItem.id} className="rounded-xl p-3 md:p-5 md:pb-3 shadow-md lg:shadow-lg bg-white dark:bg-neutral-900">
-                      <div className='flex gap-3 md:gap-5 items-center mb-5'>
-                        <Avatar alt={caseItem.name} src={caseItem.image} sx={{
-                          width: { xs: 48, sm: 54, md: 60 },
-                          height: { xs: 48, sm: 54, md: 60 },
-                        }} className=' cursor-pointer ' />
-                        <div>
-                          <div className={`mt-4 text-base md:text-lg text-[#233D4C] dark:text-gray-200 ${font.className}`}>
-                            {caseItem.author}
-                          </div>
-                          <span className="md:text-sm text-gray-800 text-xs dark:text-gray-300">
-                            {caseItem.category}
-                          </span>
-                          <p className='text-xs text-yellow-800 dark:text-yellow-600'>
-                            Occurance Date: <span>{caseItem.date}</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <h2 className="font-bold text-md md:text-lg text-yellow-700 mb-2 capitalize dark:text-[#55fff6]/60">
-                        {caseItem.title}
-                      </h2>
-
-                      <p className="text-gray-900 dark:text-gray-300 text-md md:text-base italic mx-auto 
-                        overflow-hidden 
-                        [display:-webkit-box] 
-                        [-webkit-line-clamp:10] 
-                        md:[-webkit-line-clamp:8] 
-                        [-webkit-box-orient:vertical]">
-                        {caseItem.description}
-                      </p>
-
-                      <Link className='md:text-sm text-xs underline text-red-500 dark:text-red-400' href={`/explore/${caseItem.id}`}>
-                        Read more
-                      </Link>
-                      <div className="flex items-center justify-between mt-3">
-                        <div className="flex items-center gap-5">
-                          <p className="flex items-center gap-1 md:text-lg">
-                            {likedCases[caseItem.id] ? (
-                              <FaHeart
-                                className="text-red-400 cursor-pointer text-xl md:text-2xl"
-                                onClick={() => toggleLike(caseItem.id)}
-                              />
-                            ) : (
-                              <FaRegHeart
-                                className="cursor-pointer text-gray-500 dark:text-gray-300 text-xl md:text-2xl"
-                                onClick={() => toggleLike(caseItem.id)}
-                              />
-                            )}
-                            <span className="md:text-lg text-sm text-gray-500 dark:text-gray-300">
-                              {caseItem.likesCount || 0}
+                  filteredCases.map((caseItem, index) => (
+                    <Reveal key={caseItem.id} index={index} cols={cols}>
+                      <div className="h-full rounded-xl p-3 md:p-5 md:pb-3 shadow-md lg:shadow-lg bg-white dark:bg-neutral-900">
+                        <div className='flex gap-3 md:gap-5 items-center mb-5'>
+                          <Avatar alt={caseItem.name} src={caseItem.image || defaultAvatar(caseItem.author || "user")} sx={{
+                            width: { xs: 48, sm: 54, md: 60 },
+                            height: { xs: 48, sm: 54, md: 60 },
+                          }} className=' cursor-pointer ' />
+                          <div>
+                            <div className={`mt-4 text-base md:text-lg text-[#233D4C] dark:text-gray-200 ${font.className}`}>
+                              {caseItem.author}
+                            </div>
+                            <span className="md:text-sm text-gray-800 text-xs dark:text-gray-300">
+                              {caseItem.category}
                             </span>
-                          </p>
-                          <div className="flex items-center gap-1">
-                            <p className="md:text-lg text-gray-500 mt-[3px] cursor-pointer">
-                              <CommentsDrawer
-                                postId={caseItem.id}
-                                count=
-                                {caseItem.commentsCount || 0}
-                                onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
-                              />
+                            <p className='text-xs text-yellow-800 dark:text-yellow-600'>
+                              Occurance Date: <span>{caseItem.date}</span>
                             </p>
-                            <span className="text-sm md:text-base text-gray-800 dark:text-gray-300">{caseItem.commentsCount || 0}</span>
                           </div>
                         </div>
-                        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                          {timeAgo(caseItem.createdAt)}
+
+                        <h2 className="font-bold text-md md:text-lg text-yellow-700 mb-2 capitalize dark:text-[#55fff6]/60">
+                          {caseItem.title}
+                        </h2>
+
+                        <p className="text-gray-900 dark:text-gray-300 text-md md:text-base italic mx-auto 
+                          overflow-hidden 
+                          [display:-webkit-box] 
+                          [-webkit-line-clamp:10] 
+                          md:[-webkit-line-clamp:8] 
+                          [-webkit-box-orient:vertical]">
+                          {caseItem.description}
                         </p>
+
+                        <Link className='md:text-sm text-xs underline text-red-500 dark:text-red-400' href={`/explore/${caseItem.id}`}>
+                          Read more
+                        </Link>
+                        <div className="flex items-center justify-between mt-3">
+                          <div className="flex items-center gap-5">
+                            <p className="flex items-center gap-1 md:text-lg">
+                              {likedCases[caseItem.id] ? (
+                                <FaHeart
+                                  className="text-red-400 cursor-pointer text-xl md:text-2xl"
+                                  onClick={() => toggleLike(caseItem.id)}
+                                />
+                              ) : (
+                                <FaRegHeart
+                                  className="cursor-pointer text-gray-500 dark:text-gray-300 text-xl md:text-2xl"
+                                  onClick={() => toggleLike(caseItem.id)}
+                                />
+                              )}
+                              <span className="md:text-lg text-sm text-gray-500 dark:text-gray-300">
+                                {caseItem.likesCount || 0}
+                              </span>
+                            </p>
+                            <div className="flex items-center gap-1">
+                              <p className="md:text-lg text-gray-500 mt-[3px] cursor-pointer">
+                                <CommentsDrawer
+                                  postId={caseItem.id}
+                                  count={caseItem.commentsCount || 0}
+                                  onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                                />
+                              </p>
+                              <span className="text-sm md:text-base text-gray-800 dark:text-gray-300">{caseItem.commentsCount || 0}</span>
+                            </div>
+                          </div>
+                          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                            {timeAgo(caseItem.createdAt)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    </Reveal>
                   ))
                 )}
               </div>
-          }
+
+              {hasMore && (
+                <div className="flex justify-center mt-10">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="px-6 py-2 rounded-full bg-[#233D4C] text-[#f5f5f5] hover:bg-[#F97316] hover:text-[#0F172A] transition disabled:opacity-50 cursor-pointer dark:bg-[#55fff6]/60 dark:text-neutral-900"
+                  >
+                    {loadingMore
+                      ? "Loading..."
+                      : searchTerm.trim()
+                        ? "Search more cases"
+                        : "Load more"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
 
         </div>
       </div>

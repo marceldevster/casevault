@@ -5,8 +5,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { FaRegUserCircle } from "react-icons/fa";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { Denk_One, Playfair_Display } from 'next/font/google';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { auth } from '@/config/firebase';
+import { useAuth } from '@/context/AuthContext';
 import ThemeDialog from '../ThemeDialog';
 
 // MUI
@@ -34,25 +35,15 @@ const font = Denk_One({
     weight: ["400"],
 });
 const fontu = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["800",],
+    subsets: ["latin"],
+    weight: ["800",],
 });
 
 const Navbar = () => {
 
-    const [user, setUser] = useState(null);
-    const [authLoading, setAuthLoading] = useState(true);
+    const { user, loading: authLoading, openAuth } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
-
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser);
-            setAuthLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
 
     // LEFT drawer
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -132,13 +123,14 @@ const Navbar = () => {
                             onClick={toggleRightDrawer(true)}
                         />
                     ) : (
-                        <Link
-                            href={"/signin"}
-                            className='ml-10 flex items-center gap-1 text-[#f5f5f5] rounded-full md:px-6 md:py-2 bg-[#233D4C] hover:bg-[#F97316] hover:text-[#233D4C]'
+                        <button
+                            type="button"
+                            onClick={() => openAuth("signin")}
+                            className='ml-10 flex items-center gap-1 text-[#f5f5f5] rounded-full md:px-6 md:py-2 bg-[#233D4C] hover:bg-[#F97316] hover:text-[#233D4C] cursor-pointer'
                         >
                             <span className='max-md:hidden'>Sign In</span>
                             <FaRegUserCircle className='text-xl' />
-                        </Link>
+                        </button>
                     )}
                 </div>
 

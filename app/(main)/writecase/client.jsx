@@ -91,8 +91,8 @@ const Client = () => {
                                     ...values,
                                     createdAt: serverTimestamp(),
                                     userId: user.uid,
-                                    image: user.photoUrl || "",
-                                    author: user.displayName || "Anonymous",
+                                    image: user.photoURL || "",
+                                    author: user.displayName || user.email?.split("@")[0] || "User",
                                     likesCount: 0,
                                 }
                                 try {
