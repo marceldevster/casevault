@@ -1,167 +1,59 @@
 "use client"
 import Avatar from "@mui/material/Avatar"
+import Dialog from "@mui/material/Dialog"
+import Snackbar from "@mui/material/Snackbar"
+import MuiAlert from "@mui/material/Alert"
 import React, { useEffect, useRef, useState } from "react"
 import {
     collection, query, where, getDocs, doc, deleteDoc, getDoc,
-    increment, orderBy, serverTimestamp, writeBatch
+    increment, serverTimestamp, writeBatch
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
-import CircularProgress from "@mui/material/CircularProgress"
-import Snackbar from "@mui/material/Snackbar"
-import MuiAlert from "@mui/material/Alert"
 import Link from "next/link"
-import { IoTrashOutline } from "react-icons/io5"
 import { LuLoaderCircle, LuPencil, LuLayoutGrid, LuX } from "react-icons/lu"
-import { Montserrat, Patua_One } from "next/font/google"
-import { FaHeart, FaRegHeart } from "react-icons/fa6"
+import { FaRegBookmark } from "react-icons/fa6"
+import { Montserrat } from "next/font/google"
 import { useRequireAuth } from "@/context/AuthContext"
+import CaseCard from "@/components/CaseCard"
 import CaseSkeleton from "@/components/CaseSkeleton"
 import Reveal, { useColumns } from "@/components/Reveal"
-import Dialog from "@mui/material/Dialog"
-import UpdateProfile from "./Update"
 import useLikedCases from "@/lib/useLikedCases"
-import { defaultAvatar } from "@/lib/avatar"
+import useBookmarks from "@/lib/useBookmarks"
+import UpdateProfile from "./Update"
 
-const font = Patua_One({
-    subsets: ["latin"],
-    weight: ["400"],
-})
 const num = Montserrat({
     subsets: ["latin"],
     weight: ["700"],
 })
 
-const timeAgo = (timestamp) => {
-    if (!timestamp) return ""
-
-    const now = new Date()
-    const past =
-        typeof timestamp.toDate === "function"
-            ? timestamp.toDate()
-            : new Date(timestamp)
-
-    const seconds = Math.floor((now - past) / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
-
-    if (seconds < 60) return "Just now"
-    if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`
-    if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`
-    return `${days} day${days > 1 ? "s" : ""} ago`
-}
-
 const byNewest = (a, b) =>
     (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
 
-// One card, used by both tabs
-const CaseCard = ({ caseItem, liked, isOwner, deleting, onToggleLike, onDelete }) => (
-    <div className="h-full rounded-xl p-5 shadow-md relative pb-10 bg-white dark:bg-neutral-900">
-
-        {/* Author */}
-        <div className="flex gap-3 md:gap-4 items-center mb-4">
-            <Avatar
-                alt={caseItem.author}
-                src={caseItem.image || defaultAvatar(caseItem.author || "user")}
-                sx={{ width: 55, height: 55 }}
-            />
-
-            <div>
-                <p className={`mt-4 text-base md:text-lg text-[#233D4C] dark:text-gray-200 ${font.className} antialiased`}>
-                    {caseItem.author}
-                </p>
-                <p className="text-xs text-yellow-800 dark:text-yellow-600">
-                    Occurance Date:{`  `}<span>{caseItem.date}</span>
-                </p>
-                <span className="md:text-sm text-gray-800 dark:text-gray-300 capitalize text-xs">
-                    {caseItem.category}
-                </span>
-            </div>
-        </div>
-
-        {/* Title */}
-        <h2 className="font-bold text-base md:text-lg text-yellow-700 dark:text-[#55fff6]/60 mb-2 capitalize">
-            {caseItem.title}
-        </h2>
-
-        {/* Description */}
-        <p className="text-gray-900 dark:text-gray-300 text-base italic mx-auto
-            overflow-hidden
-            [display:-webkit-box]
-            [-webkit-line-clamp:10]
-            md:[-webkit-line-clamp:8]
-            [-webkit-box-orient:vertical]">
-            {caseItem.description}
-        </p>
-
-        <Link className="md:text-sm text-xs underline text-red-500 dark:text-red-400" href={`/explore/${caseItem.id}`}>
-            Read more
-        </Link>
-
-        {/* Timestamp */}
-        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mt-3 bottom-3 right-4 absolute">
-            {timeAgo(caseItem.createdAt)}
-        </p>
-
-        {/* Edit / delete: only on your own cases */}
-        {isOwner && (
-            <div className="absolute top-3 right-3 flex items-center md:gap-3 gap-1">
-                <Link href={`/vault/${caseItem.id}`} aria-label="Edit case">
-                    <LuPencil className="text-lg text-[#233D4C] dark:text-gray-200" />
-                </Link>
-                <button
-                    type="button"
-                    aria-label="Delete case"
-                    onClick={() => onDelete(caseItem.id)}
-                    disabled={deleting}
-                    className="text-red-700 cursor-pointer"
-                >
-                    {deleting ? (
-                        <CircularProgress size={20} sx={{ color: "red" }} />
-                    ) : (
-                        <IoTrashOutline className="text-lg" />
-                    )}
-                </button>
-            </div>
-        )}
-
-        {/* Likes */}
-        <div className="flex items-center bottom-3 left-6 absolute">
-            <p className="flex items-center gap-1 mt-3">
-                {liked ? (
-                    <FaHeart
-                        className="text-red-500 cursor-pointer"
-                        onClick={() => onToggleLike(caseItem.id)}
-                    />
-                ) : (
-                    <FaRegHeart
-                        className="cursor-pointer text-gray-800 dark:text-gray-300"
-                        onClick={() => onToggleLike(caseItem.id)}
-                    />
-                )}
-                <span className="text-sm text-gray-800 dark:text-gray-300">
-                    {caseItem.likesCount || 0}
-                </span>
-            </p>
-        </div>
-    </div>
-)
+const patchLikes = (item, delta) => ({
+    ...item,
+    likesCount: Math.max(0, (item.likesCount || 0) + delta),
+})
 
 const page = () => {
-    // Signed-in user from the shared AuthContext (redirects to /signin if signed out)
+    // Signed-in user from the shared AuthContext (redirects home and opens the drawer if signed out)
     const { user, loading: authLoading } = useRequireAuth()
     const uid = user?.uid
+    const cols = useColumns()
 
-    const [tab, setTab] = useState("cases")        // "cases" | "liked"
+    const [tab, setTab] = useState("cases")        // "cases" | "saved"
+    const [editOpen, setEditOpen] = useState(false)
 
     const [cases, setCases] = useState([])
     const [loading, setLoading] = useState(true)
 
-    const [likedList, setLikedList] = useState([])
-    const [likedLoading, setLikedLoading] = useState(false)
-    const [likedLoaded, setLikedLoaded] = useState(false)
-
     const { likedCases, setLikedCases, likesReady } = useLikedCases(uid)
+    const { bookmarks, bookmarkIds, bookmarksReady, toggleBookmark } = useBookmarks()
+
+    // saved cases: loaded the first time the Saved tab opens, then kept in this cache
+    const [savedCache, setSavedCache] = useState({})
+    const [savedFetched, setSavedFetched] = useState({})
+    const fetchingSaved = useRef(false)
+
     const pendingLikes = useRef(new Set())
 
     const [deletingId, setDeletingId] = useState(null)
@@ -192,59 +84,60 @@ const page = () => {
         fetchVaultCases()
     }, [uid])
 
-    // Liked tab: loaded the first time it is opened
+    // Saved tab: fetch the saved cases we don't have yet
     useEffect(() => {
-        if (tab !== "liked" || likedLoaded || !uid || !likesReady) return
+        if (tab !== "saved" || !bookmarksReady || fetchingSaved.current) return
 
-        const fetchLiked = async () => {
-            setLikedLoading(true)
+        const ids = bookmarkIds.filter((id) => !savedFetched[id])
+        if (ids.length === 0) return
+
+        fetchingSaved.current = true
+
+        const run = async () => {
             try {
-                const likedSnap = await getDocs(
-                    query(
-                        collection(db, "users", uid, "likedCases"),
-                        orderBy("likedAt", "desc")
-                    )
+                const snaps = await Promise.all(
+                    ids.map((id) => getDoc(doc(db, "cases", id)))
                 )
 
-                const caseSnaps = await Promise.all(
-                    likedSnap.docs.map((d) => getDoc(doc(db, "cases", d.id)))
-                )
+                const found = {}
+                snaps.forEach((s) => {
+                    if (s.exists()) found[s.id] = { id: s.id, ...s.data() }
+                })
 
-                const list = caseSnaps
-                    .filter((s) => s.exists())
-                    .map((s) => ({ id: s.id, ...s.data() }))
-
-                setLikedList(list)
-                setLikedLoaded(true)
+                setSavedCache((prev) => ({ ...prev, ...found }))
             } catch (error) {
-                console.error("Error fetching liked cases:", error)
+                console.error("Error fetching saved cases:", error)
             } finally {
-                setLikedLoading(false)
+                setSavedFetched((prev) => {
+                    const next = { ...prev }
+                    ids.forEach((id) => { next[id] = true })
+                    return next
+                })
+                fetchingSaved.current = false
             }
         }
 
-        fetchLiked()
-    }, [tab, uid, likedLoaded, likesReady])
-
-    const patchCount = (list, caseId, delta) =>
-        list.map((item) =>
-            item.id === caseId
-                ? { ...item, likesCount: Math.max(0, (item.likesCount || 0) + delta) }
-                : item
-        )
+        run()
+    }, [tab, bookmarksReady, bookmarkIds, savedFetched])
 
     // Like / unlike: screen updates first, database in the background, undo on failure
     const toggleLike = async (caseId) => {
-        if (!uid) return alert("Login first")
+        if (!uid || !likesReady) return
         if (pendingLikes.current.has(caseId)) return
         pendingLikes.current.add(caseId)
 
         const wasLiked = !!likedCases[caseId]
         const delta = wasLiked ? -1 : 1
 
+        const apply = (d) => {
+            setCases((prev) => prev.map((item) => (item.id === caseId ? patchLikes(item, d) : item)))
+            setSavedCache((prev) =>
+                prev[caseId] ? { ...prev, [caseId]: patchLikes(prev[caseId], d) } : prev
+            )
+        }
+
         setLikedCases((prev) => ({ ...prev, [caseId]: !wasLiked }))
-        setCases((prev) => patchCount(prev, caseId, delta))
-        setLikedList((prev) => patchCount(prev, caseId, delta))
+        apply(delta)
 
         try {
             const caseRef = doc(db, "cases", caseId)
@@ -267,11 +160,24 @@ const page = () => {
             console.error("Error toggling like:", error)
 
             setLikedCases((prev) => ({ ...prev, [caseId]: wasLiked }))
-            setCases((prev) => patchCount(prev, caseId, -delta))
-            setLikedList((prev) => patchCount(prev, caseId, -delta))
+            apply(-delta)
         } finally {
             pendingLikes.current.delete(caseId)
         }
+    }
+
+    // keeps comment counts in step with the live comments list
+    const updateCommentsCount = (caseId, n) => {
+        setCases((prev) =>
+            prev.some((c) => c.id === caseId && c.commentsCount === n)
+                ? prev
+                : prev.map((c) => (c.id === caseId ? { ...c, commentsCount: n } : c))
+        )
+        setSavedCache((prev) =>
+            !prev[caseId] || prev[caseId].commentsCount === n
+                ? prev
+                : { ...prev, [caseId]: { ...prev[caseId], commentsCount: n } }
+        )
     }
 
     const handleDelete = async (id) => {
@@ -282,7 +188,11 @@ const page = () => {
             await deleteDoc(doc(db, "cases", id))
 
             setCases((prev) => prev.filter((item) => item.id !== id))
-            setLikedList((prev) => prev.filter((item) => item.id !== id))
+            setSavedCache((prev) => {
+                const next = { ...prev }
+                delete next[id]
+                return next
+            })
             setSnackOpen(true)
         } catch (error) {
             console.error("Delete error:", error)
@@ -290,18 +200,16 @@ const page = () => {
             setDeletingId(null)
         }
     }
-    // Opens edit profile dialog
-    const [editOpen, setEditOpen] = useState(false)
 
-    // Stats come from the real data now
+    // Stats come from the real data
     const casesCount = cases.length
     const likesReceived = cases.reduce((sum, c) => sum + (c.likesCount || 0), 0)
 
     const tabs = [
         { key: "cases", label: "Cases", icon: <LuLayoutGrid /> },
-        { key: "liked", label: "Liked", icon: <FaRegHeart /> },
+        { key: "saved", label: "Saved", icon: <FaRegBookmark /> },
     ]
-    const cols = useColumns()
+
     if (authLoading || !user) {
         return (
             <section className="min-h-dvh flex items-center justify-center bg-[#f5f5f5] dark:bg-neutral-800">
@@ -310,8 +218,11 @@ const page = () => {
         )
     }
 
-    const list = tab === "cases" ? cases : likedList
-    const listLoading = tab === "cases" ? loading : likedLoading
+    const savedList = bookmarkIds.map((id) => savedCache[id]).filter(Boolean)
+    const savedLoading = !bookmarksReady || bookmarkIds.some((id) => !savedFetched[id])
+
+    const list = tab === "cases" ? cases : savedList
+    const listLoading = tab === "cases" ? loading : savedLoading
 
     return (
         <section className="min-h-dvh overflow-x-clip md:px-8 lg:px-16 md:py-12 bg-[#f5f5f5] dark:bg-neutral-800 px-2 py-6">
@@ -381,7 +292,6 @@ const page = () => {
                 </div>
             </div>
 
-            {/* Tabs */}
             {/* Tabs: pill switch on phones */}
             <div role="tablist" aria-label="Profile sections" className="md:hidden max-w-7xl mx-auto mt-8 mb-8">
                 <div className="relative grid grid-cols-2 rounded-full p-1 bg-gray-200 dark:bg-neutral-700">
@@ -389,7 +299,7 @@ const page = () => {
                     {/* the sliding pill behind the active tab */}
                     <span
                         aria-hidden="true"
-                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#233D4C] dark:bg-neutral-900 shadow-sm transition-transform duration-300 ease-out ${tab === "liked" ? "translate-x-full" : "translate-x-0"}`}
+                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#233D4C] dark:bg-neutral-900 shadow-sm transition-transform duration-300 ease-out ${tab === "saved" ? "translate-x-full" : "translate-x-0"}`}
                     />
 
                     {tabs.map((t) => {
@@ -449,7 +359,7 @@ const page = () => {
 
                     <div
                         role="status"
-                        aria-label={tab === "cases" ? "Loading your cases" : "Loading liked cases"}
+                        aria-label={tab === "cases" ? "Loading your cases" : "Loading saved cases"}
                         className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
                     >
                         {[1, 2, 3].map((i) => (
@@ -475,7 +385,7 @@ const page = () => {
                         ) : (
                             <>
                                 <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                    Cases you like will show up here.
+                                    Cases you save will show up here.
                                 </p>
                                 <Link
                                     href="/explore"
@@ -490,18 +400,27 @@ const page = () => {
                 ) : (
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {list.map((caseItem, index) => (
-                            <Reveal key={caseItem.id} index={index} cols={cols}>
-                                <CaseCard
-                                    caseItem={caseItem}
-                                    liked={!!likedCases[caseItem.id]}
-                                    isOwner={caseItem.userId === uid}
-                                    deleting={deletingId === caseItem.id}
-                                    onToggleLike={toggleLike}
-                                    onDelete={handleDelete}
-                                />
-                            </Reveal>
-                        ))}
+                        {list.map((caseItem, index) => {
+                            const mine = caseItem.userId === uid
+
+                            return (
+                                <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
+                                    <CaseCard
+                                        caseItem={caseItem}
+                                        avatar={mine ? user?.photoURL : caseItem.image}
+                                        authorName={mine ? user?.displayName : caseItem.author}
+                                        liked={!!likedCases[caseItem.id]}
+                                        onToggleLike={toggleLike}
+                                        bookmarked={!!bookmarks[caseItem.id]}
+                                        onToggleBookmark={toggleBookmark}
+                                        onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                                        showMenu={mine}
+                                        deleting={deletingId === caseItem.id}
+                                        onDelete={handleDelete}
+                                    />
+                                </Reveal>
+                            )
+                        })}
                     </div>
 
                 )}
@@ -514,6 +433,8 @@ const page = () => {
                 </Snackbar>
 
             </div>
+
+            {/* Edit profile window */}
             <Dialog
                 open={editOpen}
                 onClose={() => setEditOpen(false)}

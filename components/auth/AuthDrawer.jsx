@@ -55,9 +55,8 @@ const getErrorMessage = (code) => {
         case "auth/account-exists-with-different-credential":
             return "An account with this email already exists. Sign in with your password instead."
         case "auth/unauthorized-domain":
-            return "This domain isn't allowed in Firebase yet (Authentication > Settings > Authorized domains)."
         case "auth/operation-not-allowed":
-            return "That sign-in method isn't enabled in Firebase yet."
+            return "Google sign-in isn't available right now. Please sign in another way or try again later."
         case "app/username-taken":
             return "That username is already taken."
         case "app/server-error":
@@ -144,7 +143,7 @@ function SocialSection({ loading, setLoading, setError }) {
                 err.code === "auth/cancelled-popup-request"
             ) return
 
-            console.error(err)
+            console.error("Google sign-in failed:", err.code, err.message)
             setError(getErrorMessage(err.code))
         } finally {
             setLoading(false)

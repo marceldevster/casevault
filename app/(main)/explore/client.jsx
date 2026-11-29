@@ -5,30 +5,21 @@ import {
   doc, increment, writeBatch, serverTimestamp
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
-import { Avatar } from "@mui/material"
-import { Patua_One } from "next/font/google"
-import Link from "next/link"
-import { FaRegHeart } from "react-icons/fa6"
-import { FaHeart } from "react-icons/fa"
-import CommentsDrawer from "@/components/comments/CommentsDrawer"
+import CaseCard from "@/components/CaseCard"
 import CaseSkeleton from "@/components/CaseSkeleton"
 import Reveal, { useColumns } from "@/components/Reveal"
 import useLikedCases from "@/lib/useLikedCases"
+import useBookmarks from "@/lib/useBookmarks"
 import { useAuth } from "@/context/AuthContext"
-import { defaultAvatar } from "@/lib/avatar"
-
-const font = Patua_One({
-  subsets: ["latin"],
-  weight: ["400"],
-})
 
 const PAGE_SIZE = 12
 
 const Client = () => {
-  const { user } = useAuth()
+  const { user, openAuth } = useAuth()
   const uid = user?.uid
   const cols = useColumns()
   const { likedCases, setLikedCases, likesReady } = useLikedCases(uid)
+  const { bookmarks, toggleBookmark } = useBookmarks()
 
   const [cases, setCases] = useState([])
   const [lastDoc, setLastDoc] = useState(null)
@@ -111,7 +102,7 @@ const Client = () => {
 
   // Like / unlike: update the screen first, save in the background, undo if it fails
   const toggleLike = async (caseId) => {
-    if (!uid) return alert("Login first")
+    if (!uid) return openAuth("signin")
     if (!likesReady) return
     if (pendingLikes.current.has(caseId)) return
     pendingLikes.current.add(caseId)
@@ -119,7 +110,6 @@ const Client = () => {
     const wasLiked = !!likedCases[caseId]
     const delta = wasLiked ? -1 : 1
 
-    // 1. instant UI update
     setLikedCases(prev => ({ ...prev, [caseId]: !wasLiked }))
     setCases(prev =>
       prev.map(item =>
@@ -130,7 +120,6 @@ const Client = () => {
     )
 
     try {
-      // 2. save to the database (all three writes succeed or fail together)
       const caseRef = doc(db, "cases", caseId)
       const likeRef = doc(db, "cases", caseId, "likes", uid)
       const userLikeRef = doc(db, "users", uid, "likedCases", caseId)
@@ -150,7 +139,6 @@ const Client = () => {
     } catch (error) {
       console.error("Error toggling like:", error)
 
-      // 3. saving failed, so put the screen back
       setLikedCases(prev => ({ ...prev, [caseId]: wasLiked }))
       setCases(prev =>
         prev.map(item =>
@@ -171,32 +159,6 @@ const Client = () => {
         ? prev
         : prev.map(c => (c.id === caseId ? { ...c, commentsCount: n } : c))
     )
-  }
-
-  const timeAgo = (timestamp) => {
-    if (!timestamp) return ""
-
-    const now = new Date()
-    const past =
-      typeof timestamp.toDate === "function"
-        ? timestamp.toDate()
-        : new Date(timestamp)
-
-    const seconds = Math.floor((now - past) / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
-    const weeks = Math.floor(days / 7)
-    const months = Math.floor(days / 30)
-    const years = Math.floor(days / 365)
-
-    if (seconds < 60) return "Just now"
-    if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`
-    if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`
-    if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`
-    if (weeks < 5) return `${weeks} week${weeks > 1 ? "s" : ""} ago`
-    if (months < 12) return `${months} month${months > 1 ? "s" : ""} ago`
-    return `${years} year${years > 1 ? "s" : ""} ago`
   }
 
   return (
@@ -255,79 +217,24 @@ const Client = () => {
                     {hasMore && " in the cases loaded so far."}
                   </p>
                 ) : (
-                  filteredCases.map((caseItem, index) => (
-                    <Reveal key={caseItem.id} index={index} cols={cols}>
-                      <div className="h-full rounded-xl p-3 md:p-5 md:pb-3 shadow-md lg:shadow-lg bg-white dark:bg-neutral-900">
-                        <div className='flex gap-3 md:gap-5 items-center mb-5'>
-                          <Avatar alt={caseItem.name} src={caseItem.image || defaultAvatar(caseItem.author || "user")} sx={{
-                            width: { xs: 48, sm: 54, md: 60 },
-                            height: { xs: 48, sm: 54, md: 60 },
-                          }} className=' cursor-pointer ' />
-                          <div>
-                            <div className={`mt-4 text-base md:text-lg text-[#233D4C] dark:text-gray-200 ${font.className}`}>
-                              {caseItem.author}
-                            </div>
-                            <span className="md:text-sm text-gray-800 text-xs dark:text-gray-300">
-                              {caseItem.category}
-                            </span>
-                            <p className='text-xs text-yellow-800 dark:text-yellow-600'>
-                              Occurance Date: <span>{caseItem.date}</span>
-                            </p>
-                          </div>
-                        </div>
+                  filteredCases.map((caseItem, index) => {
+                    const mine = !!uid && caseItem.userId === uid
 
-                        <h2 className="font-bold text-md md:text-lg text-yellow-700 mb-2 capitalize dark:text-[#55fff6]/60">
-                          {caseItem.title}
-                        </h2>
-
-                        <p className="text-gray-900 dark:text-gray-300 text-md md:text-base italic mx-auto 
-                          overflow-hidden 
-                          [display:-webkit-box] 
-                          [-webkit-line-clamp:10] 
-                          md:[-webkit-line-clamp:8] 
-                          [-webkit-box-orient:vertical]">
-                          {caseItem.description}
-                        </p>
-
-                        <Link className='md:text-sm text-xs underline text-red-500 dark:text-red-400' href={`/explore/${caseItem.id}`}>
-                          Read more
-                        </Link>
-                        <div className="flex items-center justify-between mt-3">
-                          <div className="flex items-center gap-5">
-                            <p className="flex items-center gap-1 md:text-lg">
-                              {likedCases[caseItem.id] ? (
-                                <FaHeart
-                                  className="text-red-400 cursor-pointer text-xl md:text-2xl"
-                                  onClick={() => toggleLike(caseItem.id)}
-                                />
-                              ) : (
-                                <FaRegHeart
-                                  className="cursor-pointer text-gray-500 dark:text-gray-300 text-xl md:text-2xl"
-                                  onClick={() => toggleLike(caseItem.id)}
-                                />
-                              )}
-                              <span className="md:text-lg text-sm text-gray-500 dark:text-gray-300">
-                                {caseItem.likesCount || 0}
-                              </span>
-                            </p>
-                            <div className="flex items-center gap-1">
-                              <p className="md:text-lg text-gray-500 mt-[3px] cursor-pointer">
-                                <CommentsDrawer
-                                  postId={caseItem.id}
-                                  count={caseItem.commentsCount || 0}
-                                  onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
-                                />
-                              </p>
-                              <span className="text-sm md:text-base text-gray-800 dark:text-gray-300">{caseItem.commentsCount || 0}</span>
-                            </div>
-                          </div>
-                          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            {timeAgo(caseItem.createdAt)}
-                          </p>
-                        </div>
-                      </div>
-                    </Reveal>
-                  ))
+                    return (
+                      <Reveal key={caseItem.id} index={index} cols={cols}>
+                        <CaseCard
+                          caseItem={caseItem}
+                          avatar={mine ? user?.photoURL : caseItem.image}
+                          authorName={mine ? user?.displayName : caseItem.author}
+                          liked={!!likedCases[caseItem.id]}
+                          onToggleLike={toggleLike}
+                          bookmarked={!!bookmarks[caseItem.id]}
+                          onToggleBookmark={toggleBookmark}
+                          onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                        />
+                      </Reveal>
+                    )
+                  })
                 )}
               </div>
 

@@ -23,3 +23,40 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* like / bookmark click animations */
+@keyframes like-pop {
+  0%   { transform: scale(0.6); }
+  40%  { transform: scale(1.35); }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bookmark-pop {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-6px) scale(1.2); }
+  70%  { transform: translateY(1px) scale(0.95); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes pop-ring {
+  0%   { transform: scale(0.4); opacity: 0.8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.like-pop     { animation: like-pop 0.45s ease-out; }
+.bookmark-pop { animation: bookmark-pop 0.45s ease-out; }
+
+.pop-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: pop-ring 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .like-pop, .bookmark-pop, .pop-ring { animation: none; }
+}

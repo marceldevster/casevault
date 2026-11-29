@@ -2,7 +2,7 @@
 import { useState } from "react"
 import SwipeableDrawer from "@mui/material/SwipeableDrawer"
 import ClientComments from "./ClientComments"
-import { MessageCircleMore } from "lucide-react"
+import { MessageSquare } from "lucide-react"
 
 export default function CommentsDrawer({ postId, count = 0, onCountChange }) {
   const [open, setOpen] = useState(false)
@@ -16,7 +16,7 @@ export default function CommentsDrawer({ postId, count = 0, onCountChange }) {
         onClick={() => setOpen(true)}
         className="dark:text-gray-300 text-gray-500 cursor-pointer"
       >
-        <MessageCircleMore className="w-5 h-5 md:w-6 md:h-6" />
+        <MessageSquare className="w-4 h-4 md:w-5 md:h-5" />
       </button>
 
       {/* DRAWER */}
