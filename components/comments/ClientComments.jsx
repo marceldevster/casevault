@@ -10,12 +10,11 @@ import {
     increment,
     writeBatch
 } from "firebase/firestore"
-
 import { db } from "@/config/firebase"
 import { IoTrashOutline } from "react-icons/io5"
-import { FaPaperPlane } from "react-icons/fa"
 import { useAuth } from "@/context/AuthContext"
 import { defaultAvatar } from "@/lib/avatar"
+import { ArrowUp } from "lucide-react"
 
 export default function ClientComments({ id, onCountChange }) {
     const { user } = useAuth()
@@ -185,9 +184,9 @@ export default function ClientComments({ id, onCountChange }) {
         const hours = Math.floor(minutes / 60)
         const days = Math.floor(hours / 24)
 
-        if (seconds < 60) return "Just now"
-        if (minutes < 60) return `${minutes} min ago`
-        if (hours < 24) return `${hours} hr ago`
+        if (seconds < 60) return `${seconds}s`
+        if (minutes < 60) return `${minutes}m`
+        if (hours < 24) return `${hours}h`
 
         return `${days} day${days !== 1 ? "s" : ""} ago`
     }
@@ -200,7 +199,7 @@ export default function ClientComments({ id, onCountChange }) {
 
                 {loading ? (
                     <div className="space-y-3 animate-pulse p-2 min-h-[60vh]">
-                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
                             <div key={i} className="flex gap-3">
                                 <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
 
@@ -223,7 +222,7 @@ export default function ClientComments({ id, onCountChange }) {
                         {comments.map((c) => (
                             <div
                                 key={c.id}
-                                className="flex gap-3 bg-white p-2 rounded-md shadow-sm"
+                                className="flex gap-3 p-2 rounded-md "
                             >
                                 <div className="flex justify-between w-full">
 
@@ -243,15 +242,15 @@ export default function ClientComments({ id, onCountChange }) {
                                         <div className="flex items-center min-w-0">
                                             <div className="min-w-0">
 
-                                                <p className="font-semibold text-sm">
+                                                <p className="font-semibold text-sm dark:text-neutral-300">
                                                     {c.userName || "Anonymous"}
                                                 </p>
 
-                                                <p className="text-sm text-gray-800 break-words">
+                                                <p className="text-sm text-gray-800 break-words dark:text-neutral-200">
                                                     {c.text}
                                                 </p>
 
-                                                <span className="text-xs text-gray-500">
+                                                <span className="text-xs text-gray-500 dark:text-neutral-400">
                                                     {timeAgo(c.createdAt)}
                                                 </span>
 
@@ -288,11 +287,11 @@ export default function ClientComments({ id, onCountChange }) {
             )}
 
             {/* INPUT BAR */}
-            <div className="flex gap-2 border-t pt-3 sticky bottom-0">
+            <div className="flex gap-2 pt-2 md:pt-3 sticky bottom-0 bg-[#f5f5f5] px-2 py-1 md:px-3 md:py-2 dark:bg-neutral-900">
 
                 <input
                     type="text"
-                    placeholder="Write a comment..."
+                    placeholder="Add comment..."
                     value={comment}
                     onChange={(e) => {
                         setComment(e.target.value)
@@ -300,7 +299,7 @@ export default function ClientComments({ id, onCountChange }) {
                     }}
                     disabled={sending}
                     maxLength={1000}
-                    className="flex-1 min-w-0 border rounded-full px-4 py-2 text-sm focus:outline-none disabled:opacity-60"
+                    className="flex-1 min-w-0 rounded-full px-4 py-2 text-sm focus:outline-none disabled:opacity-60 bg-gray-200 dark:bg-neutral-700"
                     onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault()
@@ -313,10 +312,18 @@ export default function ClientComments({ id, onCountChange }) {
                     onClick={handleComment}
                     disabled={sending || !comment.trim()}
                     aria-label="Send comment"
-                    className="bg-[#233D4C] text-white px-3 rounded-full disabled:cursor-not-allowed"
+                    className={`bg-[#233D4C] text-[f5f5f5] px-5 rounded-full cursor-pointer ${sending
+                            ? "disabled:opacity-90 disabled:cursor-not-allowed"
+                            : !comment.trim()
+                                ? "disabled:cursor-not-allowed"
+                                : ""
+                        }`}
                 >
-                    {sending ? "..." : <FaPaperPlane />}
+                    <ArrowUp className="text-gray-100 disabled:text-white dark:text-gray-300"/>
                 </button>
+
+            </div>
+            <div>
 
             </div>
 

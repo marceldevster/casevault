@@ -27,18 +27,28 @@ const Client = () => {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+  const [loadError, setLoadError] = useState(false)
+  const [debouncedTerm, setDebouncedTerm] = useState("")
+
+  // true while the user is typing and the short "searching" pause is running
+  const searching = searchTerm.trim() !== debouncedTerm.trim()
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedTerm(searchTerm), 500)
+    return () => clearTimeout(t)
+  }, [searchTerm])
 
   // stops a double tap from sending two likes for the same case
   const pendingLikes = useRef(new Set())
 
   const filteredCases =
-    searchTerm.trim() === ""
+    debouncedTerm.trim() === ""
       ? cases
       : cases.filter((caseItem) => {
         const title = caseItem.title?.toLowerCase() || ""
         const description = caseItem.description?.toLowerCase() || ""
         const category = caseItem.category?.toLowerCase() || ""
-        const search = searchTerm.toLowerCase()
+        const search = debouncedTerm.toLowerCase()
 
         return (
           title.includes(search) ||
@@ -72,6 +82,7 @@ const Client = () => {
         setHasMore(more)
       } catch (error) {
         console.error("Error fetching cases:", error)
+        setLoadError(true)
       } finally {
         setLoading(false)
       }
@@ -204,18 +215,42 @@ const Client = () => {
           </div>
 
           {/* Case Cards */}
-          {loading ? (
-            <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => <CaseSkeleton key={i} />)}
+          {loading || searching ? (
+            <div role="status"
+              aria-label="Loading cases"
+              className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className={i > 1 ? 'hidden md:block' : ''}>
+                  <CaseSkeleton />
+                </div>
+              ))}
             </div>
           ) : (
             <>
-              <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+              <div key={debouncedTerm} className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
                 {filteredCases.length === 0 ? (
-                  <p className='text-gray-700 dark:text-gray-300 text-center col-span-full'>
-                    No result found for "{searchTerm}"
-                    {hasMore && " in the cases loaded so far."}
-                  </p>
+                  loadError ? (
+                    <div className="col-span-full text-center space-y-3 py-10">
+                      <p className="text-gray-700 dark:text-gray-300">
+                        We couldn't load the cases right now.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="px-5 py-2 rounded-full bg-[#233D4C] text-[#f5f5f5] hover:opacity-90 hover:text-[#f5f5f5] transition:cursor-pointer disabled:opacity-50 cursor-pointer dark:bg-[#55fff6]/60 dark:text-neutral-900"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : (
+                    <p>
+                      {
+                        debouncedTerm.trim() === ""
+                          ? "No cases to show yet."
+                          : `No result found for "${debouncedTerm.trim()}"${hasMore ? " in the cases loaded so far." : ""}`
+                      }
+                    </p>
+                  )
                 ) : (
                   filteredCases.map((caseItem, index) => {
                     const mine = !!uid && caseItem.userId === uid
@@ -238,13 +273,13 @@ const Client = () => {
                 )}
               </div>
 
-              {hasMore && (
+              {hasMore && !searching && (
                 <div className="flex justify-center mt-10">
                   <button
                     type="button"
                     onClick={loadMore}
                     disabled={loadingMore}
-                    className="px-6 py-2 rounded-full bg-[#233D4C] text-[#f5f5f5] hover:bg-[#F97316] hover:text-[#0F172A] transition disabled:opacity-50 cursor-pointer dark:bg-[#55fff6]/60 dark:text-neutral-900"
+                    className="px-6 py-2 rounded-full bg-[#233D4C] text-[#f5f5f5] hover:opacity-90 hover:text-[#f5f5f5] transition disabled:opacity-50 cursor-pointer dark:bg-[#55fff6]/60 dark:text-neutral-900"
                   >
                     {loadingMore
                       ? "Loading..."

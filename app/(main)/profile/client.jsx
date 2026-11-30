@@ -58,6 +58,7 @@ const page = () => {
 
     const [deletingId, setDeletingId] = useState(null)
     const [snackOpen, setSnackOpen] = useState(false)
+    const [loadError, setLoadError] = useState(false)
     const handleClose = () => setSnackOpen(false)
 
     // Cases tab: the user's own cases
@@ -76,6 +77,7 @@ const page = () => {
                 setCases(userCases)
             } catch (error) {
                 console.error("Error fetching vault cases:", error)
+                setLoadError(true)
             } finally {
                 setLoading(false)
             }
@@ -369,59 +371,72 @@ const page = () => {
 
                 ) : list.length === 0 ? (
 
-                    <div className="text-center mt-20 space-y-3">
-                        {tab === "cases" ? (
-                            <>
-                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                    You haven't posted any cases yet.
-                                </p>
-                                <Link
-                                    href="/writecase"
-                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
-                                >
-                                    Post Your First Case
-                                </Link>
-                            </>
-                        ) : (
-                            <>
-                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                    Cases you save will show up here.
-                                </p>
-                                <Link
-                                    href="/explore"
-                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
-                                >
-                                    Explore Cases
-                                </Link>
-                            </>
-                        )}
-                    </div>
+                <div className="text-center mt-20 space-y-3">
+                    {tab === "cases" && loadError ? (
+                        <>
+                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                We couldn't load your cases right now.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => window.location.reload()}
+                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg cursor-pointer"
+                            >
+                                Try again
+                            </button>
+                        </>
+                    ) : tab === "cases" ? (
+                        <>
+                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                You haven't posted any cases yet.
+                            </p>
+                            <Link
+                                href="/writecase"
+                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                            >
+                                Post Your First Case
+                            </Link>
+                        </>
+                    ) : (
+                        <>
+                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                Cases you save will show up here.
+                            </p>
+                            <Link
+                                href="/explore"
+                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                            >
+                                Explore Cases
+                            </Link>
+                        </>
+                    )}
+                </div>
 
                 ) : (
 
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {list.map((caseItem, index) => {
-                            const mine = caseItem.userId === uid
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {list.map((caseItem, index) => {
+                        const mine = caseItem.userId === uid
 
-                            return (
-                                <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
-                                    <CaseCard
-                                        caseItem={caseItem}
-                                        avatar={mine ? user?.photoURL : caseItem.image}
-                                        authorName={mine ? user?.displayName : caseItem.author}
-                                        liked={!!likedCases[caseItem.id]}
-                                        onToggleLike={toggleLike}
-                                        bookmarked={!!bookmarks[caseItem.id]}
-                                        onToggleBookmark={toggleBookmark}
-                                        onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
-                                        showMenu={mine}
-                                        deleting={deletingId === caseItem.id}
-                                        onDelete={handleDelete}
-                                    />
-                                </Reveal>
-                            )
-                        })}
-                    </div>
+                        return (
+                            <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
+                                <CaseCard
+                                    caseItem={caseItem}
+                                    avatar={mine ? user?.photoURL : caseItem.image}
+                                    authorName={mine ? user?.displayName : caseItem.author}
+                                    liked={!!likedCases[caseItem.id]}
+                                    onToggleLike={toggleLike}
+                                    bookmarked={!!bookmarks[caseItem.id]}
+                                    onToggleBookmark={toggleBookmark}
+                                    onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                                    showMenu={mine}
+                                    deleting={deletingId === caseItem.id}
+                                    onDelete={handleDelete}
+                                />
+                            </Reveal>
+                        )
+                    })}
+                </div>
 
                 )}
 
