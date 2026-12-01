@@ -6,6 +6,7 @@ import { Patua_One } from "next/font/google"
 import { FaPaperPlane } from "react-icons/fa"
 import { IoTrashOutline } from "react-icons/io5"
 import { useAuth } from "@/context/AuthContext"
+import CommentMenu from "@/components/comments/CommentMenu"
 
 const font = Patua_One({
   subsets: ["latin"],
@@ -24,10 +25,10 @@ const Client = ({ post, id }) => {
   // FORMAT DATE
   const formattedDate = post.createdAt
     ? new Date(post.createdAt).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
     : "Recently"
 
   // REAL-TIME COMMENTS (FIXED)
@@ -210,9 +211,7 @@ const Client = ({ post, id }) => {
                     </div>
 
                     {c.userId === uid && (
-                      <button onClick={() => handleDeleteComment(c.id)}>
-                        <IoTrashOutline className="text-lg text-gray-600" />
-                      </button>
+                      <CommentMenu onDelete={() => handleDeleteComment(c.id)} />
                     )}
                   </div>
                 </div>

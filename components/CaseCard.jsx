@@ -3,24 +3,22 @@ import { useState } from "react"
 import Link from "next/link"
 import Avatar from "@mui/material/Avatar"
 import IconButton from "@mui/material/IconButton"
-import Menu from "@mui/material/Menu"
-import MenuItem from "@mui/material/MenuItem"
-import ListItemIcon from "@mui/material/ListItemIcon"
-import ListItemText from "@mui/material/ListItemText"
+import SwipeableDrawer from "@mui/material/SwipeableDrawer"
 import CircularProgress from "@mui/material/CircularProgress"
 import MoreVertIcon from "@mui/icons-material/MoreVert"
 import { Patua_One } from "next/font/google"
 import { FaHeart, FaRegHeart, FaBookmark, FaRegBookmark } from "react-icons/fa6"
-import { LuPencil } from "react-icons/lu"
 import { IoTrashOutline } from "react-icons/io5"
 import CommentsDrawer from "@/components/comments/CommentsDrawer"
 import { defaultAvatar } from "@/lib/avatar"
 import { useAuth } from "@/context/AuthContext"
+import { PencilLineIcon } from "lucide-react"
 
 const font = Patua_One({
     subsets: ["latin"],
     weight: ["400"],
 })
+const SHEET_BG = "#2b2b2b"
 
 const timeAgo = (timestamp) => {
     if (!timestamp) return ""
@@ -61,11 +59,28 @@ export default function CaseCard({
     deleting = false,
     onDelete,
 }) {
-    const [anchor, setAnchor] = useState(null)
+    const [sheetOpen, setSheetOpen] = useState(false)
     const name = authorName || caseItem.author || "Anonymous"
-    const closeMenu = () => setAnchor(null)
+    const closeSheet = () => setSheetOpen(false)
     const { user } = useAuth()
 
+    // The rows in the bottom sheet. To change a row's text or icon, edit it here.
+    const actions = [
+        {
+            key: "edit",
+            label: "Edit case",
+            icon: <PencilLineIcon />,
+            href: `/vault/${caseItem.id}`,
+        },
+        {
+            key: "delete",
+            label: "Delete case",
+            icon: <IoTrashOutline />,
+            danger: true, // shows red
+            // small delay so the sheet finishes closing before the confirmation pops up
+            onClick: () => setTimeout(() => onDelete?.(caseItem.id), 250),
+        },
+    ]
     // counters: each tap that turns something ON bumps the number, which replays the animation
     const [likeAnim, setLikeAnim] = useState(0)
     const [saveAnim, setSaveAnim] = useState(0)
@@ -107,48 +122,67 @@ export default function CaseCard({
                 </div>
             </div>
 
-            {/* Three-dot menu: your own cases only */}
+            {/* Three-dot menu: user's own cases only */}
             {showMenu && (
-                <>
-                    <IconButton
-                        aria-label="Case options"
-                        size="small"
-                        disabled={deleting}
-                        onClick={(e) => setAnchor(e.currentTarget)}
-                        sx={{ position: "absolute", top: 8, right: 8 }}
-                    >
-                        {deleting ? <CircularProgress size={20} /> : <MoreVertIcon />}
-                    </IconButton>
+    <>
+        <IconButton
+            aria-label="Case options"
+            size="small"
+            disabled={deleting}
+            onClick={() => setSheetOpen(true)}
+            sx={{ position: "absolute", top: 8, right: 8 }}
+        >
+            {deleting ? <CircularProgress size={20} /> : <MoreVertIcon />}
+        </IconButton>
 
-                    <Menu
-                        anchorEl={anchor}
-                        open={Boolean(anchor)}
-                        onClose={closeMenu}
-                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                        transformOrigin={{ vertical: "top", horizontal: "right" }}
-                    >
-                        <MenuItem component={Link} href={`/vault/${caseItem.id}`} onClick={closeMenu}>
-                            <ListItemIcon sx={{ minWidth: 36 }}>
-                                <LuPencil className="text-lg" />
-                            </ListItemIcon>
-                            <ListItemText>Edit</ListItemText>
-                        </MenuItem>
+        <SwipeableDrawer
+            anchor="bottom"
+            open={sheetOpen}
+            onClose={closeSheet}
+            onOpen={() => setSheetOpen(true)}
+            disableSwipeToOpen
+            slotProps={{
+                paper: {
+                    sx: {
+                        borderTopLeftRadius: 24,
+                        borderTopRightRadius: 24,
+                        width: "100%",
+                        maxWidth: 980,
+                        mx: "auto",
+                        bgcolor: SHEET_BG,
+                        backgroundImage: "none",
+                    },
+                },
+            }}
+        >
+            <div className="px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                {actions.map((a, i) => {
+                    const rowClass = `flex w-full items-center gap-4 py-5 text-lg font-medium cursor-pointer ${i > 0 ? "border-t border-white/10" : ""} ${a.danger ? "text-red-400" : "text-white"}`
 
-                        <MenuItem
+                    return a.href ? (
+                        <Link key={a.key} href={a.href} onClick={closeSheet} className={rowClass}>
+                            <span className="text-2xl">{a.icon}</span>
+                            <span>{a.label}</span>
+                        </Link>
+                    ) : (
+                        <button
+                            key={a.key}
+                            type="button"
                             onClick={() => {
-                                closeMenu()
-                                onDelete?.(caseItem.id)
+                                closeSheet()
+                                a.onClick?.()
                             }}
-                            sx={{ color: "error.main" }}
+                            className={rowClass}
                         >
-                            <ListItemIcon sx={{ minWidth: 36, color: "error.main" }}>
-                                <IoTrashOutline className="text-lg" />
-                            </ListItemIcon>
-                            <ListItemText>Delete</ListItemText>
-                        </MenuItem>
-                    </Menu>
-                </>
-            )}
+                            <span className="text-2xl">{a.icon}</span>
+                            <span>{a.label}</span>
+                        </button>
+                    )
+                })}
+            </div>
+        </SwipeableDrawer>
+    </>
+)}
 
             {/* Title: one line */}
             <h2
@@ -159,7 +193,7 @@ export default function CaseCard({
             </h2>
 
             {/* Description: always reserves 5 lines so every card is the same height */}
-            <p className="text-gray-900 dark:text-gray-300 text-base leading-6 italic line-clamp-7 min-h-[7.5rem] [overflow-wrap:anywhere]">
+            <p className="text-gray-900 dark:text-gray-300 text-base leading-6 italic whitespace-pre-line line-clamp-7 min-h-[7.5rem] [overflow-wrap:anywhere]">
                 {caseItem.description}
             </p>
 

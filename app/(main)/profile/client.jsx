@@ -1,8 +1,6 @@
 "use client"
 import Avatar from "@mui/material/Avatar"
 import Dialog from "@mui/material/Dialog"
-import Snackbar from "@mui/material/Snackbar"
-import MuiAlert from "@mui/material/Alert"
 import React, { useEffect, useRef, useState } from "react"
 import {
     collection, query, where, getDocs, doc, deleteDoc, getDoc,
@@ -20,6 +18,7 @@ import Reveal, { useColumns } from "@/components/Reveal"
 import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import UpdateProfile from "./Update"
+import Toast from "@/components/Toast"
 
 const num = Montserrat({
     subsets: ["latin"],
@@ -371,81 +370,83 @@ const page = () => {
 
                 ) : list.length === 0 ? (
 
-                <div className="text-center mt-20 space-y-3">
-                    {tab === "cases" && loadError ? (
-                        <>
-                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                We couldn't load your cases right now.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => window.location.reload()}
-                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg cursor-pointer"
-                            >
-                                Try again
-                            </button>
-                        </>
-                    ) : tab === "cases" ? (
-                        <>
-                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                You haven't posted any cases yet.
-                            </p>
-                            <Link
-                                href="/writecase"
-                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
-                            >
-                                Post Your First Case
-                            </Link>
-                        </>
-                    ) : (
-                        <>
-                            <p className="md:text-lg text-gray-600 dark:text-gray-300">
-                                Cases you save will show up here.
-                            </p>
-                            <Link
-                                href="/explore"
-                                className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
-                            >
-                                Explore Cases
-                            </Link>
-                        </>
-                    )}
-                </div>
+                    <div className="text-center mt-20 space-y-3">
+                        {tab === "cases" && loadError ? (
+                            <>
+                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                    We couldn't load your cases right now.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => window.location.reload()}
+                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg cursor-pointer"
+                                >
+                                    Try again
+                                </button>
+                            </>
+                        ) : tab === "cases" ? (
+                            <>
+                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                    You haven't posted any cases yet.
+                                </p>
+                                <Link
+                                    href="/writecase"
+                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                                >
+                                    Post Your First Case
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <p className="md:text-lg text-gray-600 dark:text-gray-300">
+                                    Cases you save will show up here.
+                                </p>
+                                <Link
+                                    href="/explore"
+                                    className="inline-block bg-[#233D4C] text-white px-5 py-2 rounded-lg"
+                                >
+                                    Explore Cases
+                                </Link>
+                            </>
+                        )}
+                    </div>
 
                 ) : (
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {list.map((caseItem, index) => {
-                        const mine = caseItem.userId === uid
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {list.map((caseItem, index) => {
+                            const mine = caseItem.userId === uid
 
-                        return (
-                            <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
-                                <CaseCard
-                                    caseItem={caseItem}
-                                    avatar={mine ? user?.photoURL : caseItem.image}
-                                    authorName={mine ? user?.displayName : caseItem.author}
-                                    liked={!!likedCases[caseItem.id]}
-                                    onToggleLike={toggleLike}
-                                    bookmarked={!!bookmarks[caseItem.id]}
-                                    onToggleBookmark={toggleBookmark}
-                                    onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
-                                    showMenu={mine}
-                                    deleting={deletingId === caseItem.id}
-                                    onDelete={handleDelete}
-                                />
-                            </Reveal>
-                        )
-                    })}
-                </div>
+                            return (
+                                <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
+                                    <CaseCard
+                                        caseItem={caseItem}
+                                        avatar={mine ? user?.photoURL : caseItem.image}
+                                        authorName={mine ? user?.displayName : caseItem.author}
+                                        liked={!!likedCases[caseItem.id]}
+                                        onToggleLike={toggleLike}
+                                        bookmarked={!!bookmarks[caseItem.id]}
+                                        onToggleBookmark={toggleBookmark}
+                                        onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                                        showMenu={mine}
+                                        deleting={deletingId === caseItem.id}
+                                        onDelete={handleDelete}
+                                    />
+                                </Reveal>
+                            )
+                        })}
+                    </div>
 
                 )}
 
                 {/* Snackbar */}
-                <Snackbar open={snackOpen} autoHideDuration={4000} onClose={handleClose}>
-                    <MuiAlert severity="success" variant="filled" onClose={handleClose}>
-                        Deleted Successfully!!!
-                    </MuiAlert>
-                </Snackbar>
+                <Toast
+                    open={snackOpen}
+                    onClose={handleClose}
+                    type="success"
+                    title="Case deleted"
+                    text="Your case was removed."
+                />
 
             </div>
 

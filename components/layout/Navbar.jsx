@@ -76,7 +76,7 @@ const Navbar = () => {
 
     return (
         <section className='sticky top-0 z-50 bg-[#f5f5f5] dark:bg-neutral-900'>
-            <nav className='flex items-center justify-between md:px-13 px-4 py-6 shadow-md font-semibold lg:px-25'>
+            <nav className='flex items-center justify-between md:px-10 px-4 py-4 lg:py-6 shadow-md font-semibold lg:px-20'>
 
                 {/* Hamburger */}
                 <button

@@ -5,44 +5,16 @@ import { FaPaperPlane } from 'react-icons/fa6';
 import * as Yup from 'yup';
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { LuLoaderCircle } from "react-icons/lu";
-import Snackbar from '@mui/material/Snackbar';
-import { useRouter } from "next/navigation"
-import { onAuthStateChanged } from "firebase/auth"
 import { auth, db } from '@/config/firebase';
+import Toast from '@/components/Toast';
+import { useRequireAuth } from '@/context/AuthContext';
 
 const Client = () => {
-    const router = useRouter()
-
-    const [user, setUser] = useState(null)
-    const [authLoading, setAuthLoading] = useState(true)
     const [sending, setSending] = useState(false)
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            if (!currentUser) {
-                router.push("/signin")
-                return
-            }
+    const { user, loading: authLoading } = useRequireAuth()
 
-            setUser(currentUser)
-            setAuthLoading(false)
-        })
-
-        return () => unsubscribe()
-    }, [router])
-    const [state, setState] = React.useState({
-        open: false,
-        vertical: 'top',
-        horizontal: 'center',
-    });
-    const { vertical, horizontal, open } = state;
-
-    const handleClick = (newState) => {
-        setState({ ...newState, open: true });
-    };
-
-    const handleClose = () => {
-        setState({ ...state, open: false });
-    };
+    const [toastOpen, setToastOpen] = useState(false)
+    const [toast, setToast] = useState({ type: "success", title: "", text: "" })
 
     const iv = {
         title: "",
@@ -51,11 +23,27 @@ const Client = () => {
         date: "",
         privacy: "",
     }
+    const todayLocal = () => {
+        const d = new Date()
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset()) // local date, not UTC
+        return d.toISOString().slice(0, 10)
+    }
+
     const formValidation = Yup.object({
-        title: Yup.string().required("This is a required field").max(30, "Max of 30 characters"),
+        title: Yup.string()
+            .trim()
+            .required("This is a required field")
+            .min(3, "Too short")
+            .max(30, "Max of 30 characters"),
         category: Yup.string().required("Select one"),
-        description: Yup.string().required("This is a required field"),
-        privacy: Yup.string().required("Select visibility")
+        description: Yup.string()
+            .trim()
+            .required("This is a required field")
+            .min(30, "Tell us a bit more (at least 30 characters)")
+            .max(5000, "Max of 5000 characters"),
+        date: Yup.string()
+            .required("Pick the incident date")
+            .test("not-future", "The date can't be in the future", (v) => !v || v <= todayLocal()),
     })
     //firebase protection
     if (authLoading) {
@@ -69,10 +57,10 @@ const Client = () => {
         return null
     }
     return (
-        <main className="min-h-dvh bg-[url('/case-bg.jpg')] bg-no-repeat bg-center bg-cover">
+        <main className="min-h-dvh md:bg-[url('/case-bg.jpg')] bg-no-repeat bg-center bg-cover">
             <section className='bg-[#0F172A]/50 min-h-dvh'>
-                <div className="pt-20 pb-20 md:px-6 max-md:py-8 px-3 max-md:text-sm">
-                    <div className="max-w-3xl mx-auto bg-slate-200 md:p-10 rounded-xl shadow-lg p-4">
+                <div className="md:pt-10 md:pb-10 md:px-6 max-md:py-8 px-3 max-md:text-sm max-w-3xl mx-auto bg-[#f5f5f5] md:p-10 lg:rounded-xl shadow-lg p-4">
+                    <div className="">
                         <h1 className="text-xl font-bold text-[#233D4C] md:text-3xl">
                             Submit a Case
                         </h1>
@@ -83,34 +71,43 @@ const Client = () => {
                         <Formik
                             initialValues={iv} validationSchema={formValidation}
                             onSubmit={async (values, { resetForm }) => {
-                                if (!user) {
-                                    alert("You must be logged in to post")
-                                    return
-                                }
+                                if (!user) return
+
                                 const dbObject = {
                                     ...values,
+                                    title: values.title.trim(),
+                                    description: values.description.trim(),
                                     createdAt: serverTimestamp(),
                                     userId: user.uid,
                                     image: user.photoURL || "",
                                     author: user.displayName || user.email?.split("@")[0] || "User",
                                     likesCount: 0,
+                                    commentsCount: 0,
+                                    bookmarksCount: 0,
                                 }
+
                                 try {
                                     setSending(true)
-                                    const docRef = await addDoc(collection(db, "cases"), dbObject);
-                                    console.log("Document written with ID: ", docRef.id);
-                                    console.log(dbObject);
-                                    handleClick({ vertical: 'top', horizontal: 'right' })
+                                    await addDoc(collection(db, "cases"), dbObject)
 
+                                    resetForm() // clears the form only after a successful save
+                                    setToast({
+                                        type: "success",
+                                        title: "Case submitted",
+                                        text: "Your case was submitted successfully.",
+                                    })
+                                    setToastOpen(true)
                                 } catch (error) {
-                                    console.error("FULL ERROR:", error);
-                                    alert(error.message)
-                                }
-
-                                finally {
+                                    console.error("Could not submit case:", error)
+                                    setToast({
+                                        type: "error",
+                                        title: "Couldn't submit your case",
+                                        text: "Please check your connection and try again. Your text is still here.",
+                                    })
+                                    setToastOpen(true)
+                                } finally {
                                     setSending(false)
                                 }
-                                resetForm();
                             }}
                         >
 
@@ -123,7 +120,7 @@ const Client = () => {
                                         className="w-full border md:p-3 p-2 rounded mt-1 border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#55fff6]"
                                         placeholder="Enter case title"
                                     />
-                                    <ErrorMessage name="title" component="p" className="text-red-500 text-xxs md:text-sm mt- italic1" />
+                                    <ErrorMessage name="title" component="p" className="text-red-500 text-xs md:text-sm mt-1 italic" />
                                 </div>
 
                                 <div>
@@ -153,7 +150,7 @@ const Client = () => {
 
                                 <div>
                                     <label className="block font-medium">Incident Date</label>
-                                    <Field type="date" name="date" className="w-full border p-2 md:p-3 rounded mt-1 border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#55fff6]" />
+                                    <Field type="date" name="date" max={todayLocal()} className="w-full border p-2 md:p-3 rounded mt-1 border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#55fff6]" />
                                     <ErrorMessage name="date" component="p" className="text-red-500 text-xs md:text-sm mt-1 italic" />
                                 </div>
 
@@ -186,13 +183,12 @@ const Client = () => {
                                 </button>
                             </Form>
                         </Formik>
-                        <Snackbar
-                            anchorOrigin={{ vertical, horizontal }}
-                            open={open}
-                            onClose={handleClose}
-                            message="Successfully Submitted!!!"
-                            key={vertical + horizontal}
-                            autoHideDuration={5000}
+                        <Toast
+                            open={toastOpen}
+                            onClose={() => setToastOpen(false)}
+                            type={toast.type}
+                            title={toast.title}
+                            text={toast.text}
                         />
                     </div>
                 </div></section></main >

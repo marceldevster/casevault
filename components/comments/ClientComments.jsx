@@ -11,10 +11,10 @@ import {
     writeBatch
 } from "firebase/firestore"
 import { db } from "@/config/firebase"
-import { IoTrashOutline } from "react-icons/io5"
 import { useAuth } from "@/context/AuthContext"
 import { defaultAvatar } from "@/lib/avatar"
 import { ArrowUp } from "lucide-react"
+import CommentMenu from "./CommentMenu"
 
 export default function ClientComments({ id, onCountChange }) {
     const { user } = useAuth()
@@ -260,16 +260,8 @@ export default function ClientComments({ id, onCountChange }) {
 
                                     {/* DELETE BUTTON */}
                                     {c.userId === uid && (
-                                        <button
-                                            onClick={() => handleDeleteComment(c.id)}
-                                            disabled={!!deletingId}
-                                            aria-label="Delete comment"
-                                            className="shrink-0 disabled:opacity-40"
-                                        >
-                                            <IoTrashOutline className="text-lg text-gray-600 hover:text-red-500 transition" />
-                                        </button>
+                                        <CommentMenu onDelete={() => handleDeleteComment(c.id)} />
                                     )}
-
                                 </div>
                             </div>
                         ))}
@@ -313,13 +305,13 @@ export default function ClientComments({ id, onCountChange }) {
                     disabled={sending || !comment.trim()}
                     aria-label="Send comment"
                     className={`bg-[#233D4C] text-[f5f5f5] px-5 rounded-full cursor-pointer ${sending
-                            ? "disabled:opacity-90 disabled:cursor-not-allowed"
-                            : !comment.trim()
-                                ? "disabled:cursor-not-allowed"
-                                : ""
+                        ? "disabled:opacity-90 disabled:cursor-not-allowed"
+                        : !comment.trim()
+                            ? "disabled:cursor-not-allowed"
+                            : ""
                         }`}
                 >
-                    <ArrowUp className="text-gray-100 disabled:text-white dark:text-gray-300"/>
+                    <ArrowUp className="text-gray-100 disabled:text-white dark:text-gray-300" />
                 </button>
 
             </div>
