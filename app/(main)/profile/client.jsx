@@ -18,6 +18,7 @@ import Reveal, { useColumns } from "@/components/Reveal"
 import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import UpdateProfile from "./Update"
+import EditCaseSheet from "@/components/EditCaseSheet"
 import Toast from "@/components/Toast"
 
 const num = Montserrat({
@@ -56,9 +57,9 @@ const page = () => {
     const pendingLikes = useRef(new Set())
 
     const [deletingId, setDeletingId] = useState(null)
-    const [snackOpen, setSnackOpen] = useState(false)
+    const [editingCase, setEditingCase] = useState(null)
     const [loadError, setLoadError] = useState(false)
-    const handleClose = () => setSnackOpen(false)
+    const [toast, setToast] = useState({ open: false, title: "", text: "" })
 
     // Cases tab: the user's own cases
     useEffect(() => {
@@ -194,12 +195,20 @@ const page = () => {
                 delete next[id]
                 return next
             })
-            setSnackOpen(true)
+            setToast({ open: true, title: "Case Deleted", text: "Your case has been deleted successfully." })
         } catch (error) {
             console.error("Delete error:", error)
         } finally {
             setDeletingId(null)
         }
+    }
+    const handleCaseSaved = (id, changes) => {
+        setCases((prev) => prev.map((c) => (c.id === id ? { ...c, ...changes } : c)))
+        setSavedCache((prev) =>
+            prev[id] ? { ...prev, [id]: { ...prev[id], ...changes } } : prev
+        )
+        setEditingCase(null)
+        setToast({ open: true, title: "Case updated", text: "Your changes were saved." })
     }
 
     // Stats come from the real data
@@ -232,14 +241,14 @@ const page = () => {
             <div className="w-full max-w-2xl lg:max-w-5xl mx-auto px-4 sm:px-6">
 
                 {/* Top bar: edit icon */}
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between md:mb-2">
                     <button
                         type="button"
                         aria-label="Edit profile"
                         onClick={() => setEditOpen(true)}
-                        className="p-2 -ml-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                        className="p-2 rounded-full text-[#233D4C] dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
                     >
-                        <LuPencil className="text-2xl sm:text-[23px]" />
+                        <LuPencil className="text-2xl sm:text-[20px]" />
                     </button>
                 </div>
 
@@ -286,8 +295,8 @@ const page = () => {
                         src={user?.photoURL}
                         className="shrink-0"
                         sx={{
-                            width: { xs: 88, sm: 120, md: 140, lg: 180 },
-                            height: { xs: 88, sm: 120, md: 140, lg: 180 },
+                            width: { xs: 100, sm: 130, md: 150, lg: 180 },
+                            height: { xs: 100, sm: 130, md: 150, lg: 180 },
                         }}
                     />
                 </div>
@@ -416,21 +425,22 @@ const page = () => {
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {list.map((caseItem, index) => {
                             const mine = caseItem.userId === uid
+                            const showOwn = mine && !caseItem.anonymous
 
                             return (
                                 <Reveal key={`${tab}-${caseItem.id}`} index={index} cols={cols}>
                                     <CaseCard
                                         caseItem={caseItem}
-                                        avatar={mine ? user?.photoURL : caseItem.image}
-                                        authorName={mine ? user?.displayName : caseItem.author}
+                                        avatar={showOwn ? user?.photoURL : caseItem.image}
+                                        authorName={showOwn ? user?.displayName : caseItem.author}
+                                        showMenu={mine}
                                         liked={!!likedCases[caseItem.id]}
                                         onToggleLike={toggleLike}
                                         bookmarked={!!bookmarks[caseItem.id]}
                                         onToggleBookmark={toggleBookmark}
                                         onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
-                                        showMenu={mine}
                                         deleting={deletingId === caseItem.id}
-                                        onDelete={handleDelete}
+                                        onDelete={handleDelete} onEdit={setEditingCase}
                                     />
                                 </Reveal>
                             )
@@ -441,11 +451,11 @@ const page = () => {
 
                 {/* Snackbar */}
                 <Toast
-                    open={snackOpen}
-                    onClose={handleClose}
+                    open={toast.open}
+                    onClose={() => setToast((t) => ({ ...t, open: false }))}
                     type="success"
-                    title="Case deleted"
-                    text="Your case was removed."
+                    title={toast.title}
+                    text={toast.text}
                 />
 
             </div>
@@ -482,6 +492,11 @@ const page = () => {
                     <UpdateProfile onDone={() => setEditOpen(false)} />
                 </div>
             </Dialog>
+            <EditCaseSheet
+                caseItem={editingCase}
+                onClose={() => setEditingCase(null)}
+                onSaved={handleCaseSaved}
+            />
         </section>
     )
 }

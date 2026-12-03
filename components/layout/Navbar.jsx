@@ -29,6 +29,7 @@ import ContactMailIcon from '@mui/icons-material/ContactMail';
 import PersonIcon from '@mui/icons-material/Person'
 import { DarkMode, Logout, SettingsInputAntenna, SettingsInputHdmi } from '@mui/icons-material';
 import { SettingsIcon } from 'lucide-react';
+import Logo from '../Logo';
 
 const font = Denk_One({
     subsets: ["latin"],
@@ -77,21 +78,22 @@ const Navbar = () => {
     return (
         <section className='sticky top-0 z-50 bg-[#f5f5f5] dark:bg-neutral-900'>
             <nav className='flex items-center justify-between md:px-10 px-4 py-4 lg:py-6 shadow-md font-semibold lg:px-20'>
+                <div className='flex items-center gap-4'>
+                    {/* Hamburger */}
+                    <button
+                        onClick={toggleDrawer(true)}
+                        className='lg:hidden ml-3 text-xl text-[#233D4C] dark:text-[#f5f5f5]/80'
+                    >
+                        <GiHamburgerMenu />
+                    </button>
 
-                {/* Hamburger */}
-                <button
-                    onClick={toggleDrawer(true)}
-                    className='lg:hidden ml-3 text-xl text-[#233D4C] dark:text-[#f5f5f5]/80'
-                >
-                    <GiHamburgerMenu />
-                </button>
-
-                {/* Logo */}
-                <Link href={"/"}>
-                    <h1 className={`max-md:hidden text-xl text-[#233D4C] dark:text-[#f5f5f5]/90 md:text-2xl ${font.className}`}>
-                        Case<span className='font-bold'>Vault</span>
-                    </h1>
-                </Link>
+                    {/* Logo */}
+                    <Link href={"/"} className="flex items-center gap-2">
+                        <h1 className={`text-xl text-[#233D4C] dark:text-[#f5f5f5]/90 md:text-2xl ${font.className}`}>
+                            Case<span className='font-bold'>Vault</span>
+                        </h1>
+                    </Link>
+                </div>
 
                 {/* Desktop Nav */}
                 <div className='gap-10 lg:flex hidden items-center'>

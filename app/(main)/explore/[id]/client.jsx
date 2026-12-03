@@ -7,6 +7,7 @@ import { FaPaperPlane } from "react-icons/fa"
 import { IoTrashOutline } from "react-icons/io5"
 import { useAuth } from "@/context/AuthContext"
 import CommentMenu from "@/components/comments/CommentMenu"
+import timeAgo from "@/lib/timeAgo"
 
 const font = Patua_One({
   subsets: ["latin"],
@@ -90,27 +91,6 @@ const Client = ({ post, id }) => {
     }
   }
 
-  // TIME AGO
-  const timeAgo = (timestamp) => {
-    if (!timestamp) return ""
-
-    const now = new Date()
-    const past =
-      typeof timestamp?.toDate === "function"
-        ? timestamp.toDate()
-        : new Date(timestamp)
-
-    const seconds = Math.floor((now - past) / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
-
-    if (seconds < 60) return "Just now"
-    if (minutes < 60) return `${minutes} min ago`
-    if (hours < 24) return `${hours} hr ago`
-    return `${days} day${days > 1 ? "s" : ""} ago`
-  }
-
   // DELETE COMMENT
   const handleDeleteComment = async (commentId) => {
     try {
@@ -148,6 +128,21 @@ const Client = ({ post, id }) => {
         <p className="mt-4 text-center text-gray-900 text-sm md:text-base">
           {post.description}
         </p>
+
+        {post.images?.length > 0 && (
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {post.images.map((src) => (
+              <a key={src} href={src} target="_blank" rel="noreferrer">
+                <img
+                  src={fit(src, 900)}
+                  alt="Case photo"
+                  loading="lazy"
+                  className="w-full rounded-lg object-cover"
+                />
+              </a>
+            ))}
+          </div>
+        )}
 
         {/* COMMENTS */}
         <div className="mt-8">

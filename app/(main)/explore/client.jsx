@@ -11,6 +11,7 @@ import Reveal, { useColumns } from "@/components/Reveal"
 import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import { useAuth } from "@/context/AuthContext"
+import { fit } from "@/lib/caseImages"
 
 const PAGE_SIZE = 12
 
@@ -253,14 +254,14 @@ const Client = () => {
                   )
                 ) : (
                   filteredCases.map((caseItem, index) => {
-                    const mine = !!uid && caseItem.userId === uid
+                    const showOwn = !!uid && caseItem.userId === uid && !caseItem.anonymous
 
                     return (
                       <Reveal key={caseItem.id} index={index} cols={cols}>
                         <CaseCard
                           caseItem={caseItem}
-                          avatar={mine ? user?.photoURL : caseItem.image}
-                          authorName={mine ? user?.displayName : caseItem.author}
+                          avatar={showOwn ? user?.photoURL : caseItem.image}
+                          authorName={showOwn ? user?.displayName : caseItem.author}
                           liked={!!likedCases[caseItem.id]}
                           onToggleLike={toggleLike}
                           bookmarked={!!bookmarks[caseItem.id]}

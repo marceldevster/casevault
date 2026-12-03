@@ -9,9 +9,19 @@ const inter = Inter({
 })
 
 export const metadata = {
-  title: "CaseVault",
-  description: "A Case Study Platform",
+  metadataBase: new URL("https://casevault-seven.vercel.app"),
+  title: { default: "CaseVault", template: "%s | CaseVault" },
+  description: "Organize, share and discover real-world cases.",
+  openGraph: {
+    title: "CaseVault",
+    description: "Organize, share and discover real-world cases.",
+    siteName: "CaseVault",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
+
+export const viewport = { themeColor: "#233D4C" };
 
 export default function RootLayout({ children }) {
   return (

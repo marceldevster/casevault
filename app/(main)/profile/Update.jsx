@@ -101,9 +101,9 @@ const UpdateProfile = ({ onDone }) => {
 
                 if (!mine.empty) {
                     const batch = writeBatch(db)
-                    mine.docs.forEach((d) =>
-                        batch.update(d.ref, { author: clean, image: photoURL })
-                    )
+                    mine.docs.forEach((d) => {
+                        if (!d.data().anonymous) batch.update(d.ref, { author: clean, image: photoURL })
+                    })
                     await batch.commit()
                 }
             } catch (e) {

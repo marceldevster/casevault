@@ -12,39 +12,15 @@ import { IoTrashOutline } from "react-icons/io5"
 import CommentsDrawer from "@/components/comments/CommentsDrawer"
 import { defaultAvatar } from "@/lib/avatar"
 import { useAuth } from "@/context/AuthContext"
-import { PencilLineIcon } from "lucide-react"
+import timeAgo from "@/lib/timeAgo"
+import { LuPencil } from "react-icons/lu"
+import { thumb } from "@/lib/caseImages"
 
 const font = Patua_One({
     subsets: ["latin"],
     weight: ["400"],
 })
 const SHEET_BG = "#2b2b2b"
-
-const timeAgo = (timestamp) => {
-    if (!timestamp) return ""
-
-    const now = new Date()
-    const past =
-        typeof timestamp.toDate === "function"
-            ? timestamp.toDate()
-            : new Date(timestamp)
-
-    const seconds = Math.floor((now - past) / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
-    const weeks = Math.floor(days / 7)
-    const months = Math.floor(days / 30)
-    const years = Math.floor(days / 365)
-
-    if (seconds < 60) return "Just now"
-    if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`
-    if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`
-    if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`
-    if (weeks < 5) return `${weeks} week${weeks > 1 ? "s" : ""} ago`
-    if (months < 12) return `${months} month${months > 1 ? "s" : ""} ago`
-    return `${years} year${years > 1 ? "s" : ""} ago`
-}
 
 export default function CaseCard({
     caseItem,
@@ -58,6 +34,7 @@ export default function CaseCard({
     showMenu = false,
     deleting = false,
     onDelete,
+    onEdit,
 }) {
     const [sheetOpen, setSheetOpen] = useState(false)
     const name = authorName || caseItem.author || "Anonymous"
@@ -69,8 +46,8 @@ export default function CaseCard({
         {
             key: "edit",
             label: "Edit case",
-            icon: <PencilLineIcon />,
-            href: `/vault/${caseItem.id}`,
+            icon: <LuPencil />,
+            onClick: () => setTimeout(() => onEdit?.(caseItem), 250)
         },
         {
             key: "delete",
@@ -124,65 +101,65 @@ export default function CaseCard({
 
             {/* Three-dot menu: user's own cases only */}
             {showMenu && (
-    <>
-        <IconButton
-            aria-label="Case options"
-            size="small"
-            disabled={deleting}
-            onClick={() => setSheetOpen(true)}
-            sx={{ position: "absolute", top: 8, right: 8 }}
-        >
-            {deleting ? <CircularProgress size={20} /> : <MoreVertIcon />}
-        </IconButton>
+                <>
+                    <IconButton
+                        aria-label="Case options"
+                        size="small"
+                        disabled={deleting}
+                        onClick={() => setSheetOpen(true)}
+                        sx={{ position: "absolute", top: 8, right: 8 }}
+                    >
+                        {deleting ? <CircularProgress size={20} /> : <MoreVertIcon />}
+                    </IconButton>
 
-        <SwipeableDrawer
-            anchor="bottom"
-            open={sheetOpen}
-            onClose={closeSheet}
-            onOpen={() => setSheetOpen(true)}
-            disableSwipeToOpen
-            slotProps={{
-                paper: {
-                    sx: {
-                        borderTopLeftRadius: 24,
-                        borderTopRightRadius: 24,
-                        width: "100%",
-                        maxWidth: 980,
-                        mx: "auto",
-                        bgcolor: SHEET_BG,
-                        backgroundImage: "none",
-                    },
-                },
-            }}
-        >
-            <div className="px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-                {actions.map((a, i) => {
-                    const rowClass = `flex w-full items-center gap-4 py-5 text-lg font-medium cursor-pointer ${i > 0 ? "border-t border-white/10" : ""} ${a.danger ? "text-red-400" : "text-white"}`
+                    <SwipeableDrawer
+                        anchor="bottom"
+                        open={sheetOpen}
+                        onClose={closeSheet}
+                        onOpen={() => setSheetOpen(true)}
+                        disableSwipeToOpen
+                        slotProps={{
+                            paper: {
+                                sx: {
+                                    borderTopLeftRadius: 24,
+                                    borderTopRightRadius: 24,
+                                    width: "100%",
+                                    maxWidth: 980,
+                                    mx: "auto",
+                                    bgcolor: SHEET_BG,
+                                    backgroundImage: "none",
+                                },
+                            },
+                        }}
+                    >
+                        <div className="px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                            {actions.map((a, i) => {
+                                const rowClass = `flex w-full items-center gap-4 py-5 text-lg font-medium cursor-pointer ${i > 0 ? "border-t border-white/10" : ""} ${a.danger ? "text-red-400" : "text-white"}`
 
-                    return a.href ? (
-                        <Link key={a.key} href={a.href} onClick={closeSheet} className={rowClass}>
-                            <span className="text-2xl">{a.icon}</span>
-                            <span>{a.label}</span>
-                        </Link>
-                    ) : (
-                        <button
-                            key={a.key}
-                            type="button"
-                            onClick={() => {
-                                closeSheet()
-                                a.onClick?.()
-                            }}
-                            className={rowClass}
-                        >
-                            <span className="text-2xl">{a.icon}</span>
-                            <span>{a.label}</span>
-                        </button>
-                    )
-                })}
-            </div>
-        </SwipeableDrawer>
-    </>
-)}
+                                return a.href ? (
+                                    <Link key={a.key} href={a.href} onClick={closeSheet} className={rowClass}>
+                                        <span className="text-2xl">{a.icon}</span>
+                                        <span>{a.label}</span>
+                                    </Link>
+                                ) : (
+                                    <button
+                                        key={a.key}
+                                        type="button"
+                                        onClick={() => {
+                                            closeSheet()
+                                            a.onClick?.()
+                                        }}
+                                        className={rowClass}
+                                    >
+                                        <span className="text-2xl">{a.icon}</span>
+                                        <span>{a.label}</span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </SwipeableDrawer>
+                </>
+            )}
 
             {/* Title: one line */}
             <h2
@@ -193,9 +170,27 @@ export default function CaseCard({
             </h2>
 
             {/* Description: always reserves 5 lines so every card is the same height */}
-            <p className="text-gray-900 dark:text-gray-300 text-base leading-6 italic whitespace-pre-line line-clamp-7 min-h-[7.5rem] [overflow-wrap:anywhere]">
-                {caseItem.description}
-            </p>
+            <div className="flex gap-3">
+                <p className="min-w-0 flex-1 text-gray-900 dark:text-gray-300 text-base leading-6 italic line-clamp-5 min-h-[7.5rem] whitespace-pre-line [overflow-wrap:anywhere]">
+                    {caseItem.description}
+                </p>
+
+                {caseItem.images?.[0] && (
+                    <div className="relative h-24 w-24 shrink-0">
+                        <img
+                            src={thumb(caseItem.images[0], 200)}
+                            alt=""
+                            loading="lazy"
+                            className="h-24 w-24 rounded-lg object-cover"
+                        />
+                        {caseItem.images.length > 1 && (
+                            <span className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 text-[10px] font-semibold text-white">
+                                +{caseItem.images.length - 1}
+                            </span>
+                        )}
+                    </div>
+                )}
+            </div>
 
             <Link
                 className="self-start mt-1 md:text-sm text-xs underline text-red-500 dark:text-red-400"

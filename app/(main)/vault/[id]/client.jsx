@@ -124,7 +124,7 @@ const Client = () => {
 
 
   return (
-    <main className="min-h-dvh bg-[#f5f5f5] flex justify-center items-center p-6">
+    <main className="min-h-dvh bg-[#f5f5f5] md:flex md:justify-center md:items-center md:p-6">
 
       <Formik
         initialValues={iv}
@@ -166,7 +166,7 @@ const Client = () => {
         }}
       >
 
-        <Form className="bg-white md:p-8 rounded-xl shadow-md w-full max-w-lg space-y-4 p-4">
+        <Form className="md:bg-white md:p-8 md:rounded-xl md:shadow-md w-full md:max-w-lg space-y-4 p-4 lg:max-w-2xl">
 
           <h1 className="text-xl font-bold text-[#233D4C] md:text-3xl">
             Edit Case
@@ -334,7 +334,7 @@ const Client = () => {
           <button
             disabled={sending}
             type="submit"
-            className="py-2 w-full flex gap-2 justify-center items-center bg-[#F97316] text-white md:py-3 rounded-lg font-semibold hover:opacity-90"
+            className="py-2 w-full flex gap-2 justify-center items-center bg-[#F97316] text-white md:py-3 rounded-lg font-semibold hover:opacity-90 md:mt-10 mt-5"
           >
 
             {

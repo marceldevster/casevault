@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext"
 import { defaultAvatar } from "@/lib/avatar"
 import { ArrowUp } from "lucide-react"
 import CommentMenu from "./CommentMenu"
+import timeAgo from "@/lib/timeAgo"
 
 export default function ClientComments({ id, onCountChange }) {
     const { user } = useAuth()
@@ -164,33 +165,6 @@ export default function ClientComments({ id, onCountChange }) {
         }
     }
 
-    // TIME AGO
-    const timeAgo = (timestamp) => {
-        if (!timestamp) return ""
-
-        const past =
-            typeof timestamp?.toDate === "function"
-                ? timestamp.toDate()
-                : new Date(timestamp)
-
-        if (isNaN(past.getTime())) return ""
-
-        const seconds = Math.max(
-            0,
-            Math.floor((Date.now() - past.getTime()) / 1000)
-        )
-
-        const minutes = Math.floor(seconds / 60)
-        const hours = Math.floor(minutes / 60)
-        const days = Math.floor(hours / 24)
-
-        if (seconds < 60) return `${seconds}s`
-        if (minutes < 60) return `${minutes}m`
-        if (hours < 24) return `${hours}h`
-
-        return `${days} day${days !== 1 ? "s" : ""} ago`
-    }
-
     return (
         <div className="flex flex-col h-full">
 
@@ -224,7 +198,7 @@ export default function ClientComments({ id, onCountChange }) {
                                 key={c.id}
                                 className="flex gap-3 p-2 rounded-md "
                             >
-                                <div className="flex justify-between w-full">
+                                <div className="flex justify-between w-full border-b pb-2 border-neutral-300 dark:border-neutral-700">
 
                                     <div className="flex gap-2 min-w-0">
 
@@ -305,7 +279,7 @@ export default function ClientComments({ id, onCountChange }) {
                     disabled={sending || !comment.trim()}
                     aria-label="Send comment"
                     className={`bg-[#233D4C] text-[f5f5f5] px-5 rounded-full cursor-pointer ${sending
-                        ? "disabled:opacity-90 disabled:cursor-not-allowed"
+                        ? "disabled:opacity-70 disabled:cursor-not-allowed"
                         : !comment.trim()
                             ? "disabled:cursor-not-allowed"
                             : ""
