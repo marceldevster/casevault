@@ -4,10 +4,10 @@ import { collection, addDoc, serverTimestamp, deleteDoc, doc, query, orderBy, on
 import { db } from "@/config/firebase"
 import { Patua_One } from "next/font/google"
 import { FaPaperPlane } from "react-icons/fa"
-import { IoTrashOutline } from "react-icons/io5"
 import { useAuth } from "@/context/AuthContext"
 import CommentMenu from "@/components/comments/CommentMenu"
 import timeAgo from "@/lib/timeAgo"
+import { fit } from "@/lib/caseImages"
 
 const font = Patua_One({
   subsets: ["latin"],

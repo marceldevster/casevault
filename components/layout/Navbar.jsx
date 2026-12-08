@@ -70,7 +70,7 @@ const Navbar = () => {
     const naviLinks = [
         { label: "Profile", url: "/profile", icon: <PersonIcon /> },
         { type: "theme" },
-        { label: "Settings", url: "", icon: <SettingsIcon /> },
+        //{ label: "Settings", url: "", icon: <SettingsIcon /> },
         //{ label: "My Vault", url: "/vault", icon: <FolderIcon /> },
         //{ label: "Contact", url: "/contact", icon: <ContactMailIcon /> },
     ];

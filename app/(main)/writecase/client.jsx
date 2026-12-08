@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react"
 import { Formik, Form, Field, ErrorMessage, useFormikContext } from "formik"
 import { FaPaperPlane } from "react-icons/fa6"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
-import { LuLoaderCircle, LuImagePlus, LuX } from "react-icons/lu"
+import { LuLoaderCircle, LuImagePlus, LuX, LuInfo } from "react-icons/lu"
 import { useRouter } from "next/navigation"
 import { db } from "@/config/firebase"
 import { useRequireAuth } from "@/context/AuthContext"
@@ -206,6 +206,7 @@ const Client = () => {
     const [sending, setSending] = useState(false)
     const [photosBusy, setPhotosBusy] = useState(false)
     const [toast, setToast] = useState({ open: false, title: "", text: "" })
+    const [anonInfoOpen, setAnonInfoOpen] = useState(false)
 
     if (authLoading || !user) {
         return (
@@ -343,21 +344,40 @@ const Client = () => {
                                     />
                                 </div>
 
-                                <label className="flex items-start gap-3 cursor-pointer">
-                                    <Field
-                                        type="checkbox"
-                                        name="anonymous"
-                                        className="mt-1 h-4 w-4 accent-[#F97316]"
-                                    />
-                                    <span>
-                                        <span className="block font-medium text-gray-800 dark:text-gray-200">
-                                            Post anonymously
-                                        </span>
-                                        <span className="block text-sm text-gray-600 dark:text-gray-400">
+                                <div>
+                                    <div className="flex items-center gap-">
+                                        <label className="flex items-center gap-3 cursor-pointer">
+                                            <Field
+                                                type="checkbox"
+                                                name="anonymous"
+                                                className="h-4 w-4 accent-[#F97316]"
+                                            />
+                                            <span className="font-medium text-gray-800 dark:text-gray-200">
+                                                Post anonymously
+                                            </span>
+                                        </label>
+
+                                        <button
+                                            type="button"
+                                            aria-label="What does posting anonymously do?"
+                                            aria-expanded={anonInfoOpen}
+                                            aria-controls="anon-info"
+                                            onClick={() => setAnonInfoOpen((open) => !open)}
+                                            className="rounded-full p-1 text-gray-500 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/10 cursor-pointer"
+                                        >
+                                            <LuInfo className="text-md" />
+                                        </button>
+                                    </div>
+
+                                    {anonInfoOpen && (
+                                        <p
+                                            id="anon-info"
+                                            className="mt-2 rounded-lg bg-black/5 px-3 py-2 text-sm text-gray-700 dark:bg-white/10 dark:text-gray-300"
+                                        >
                                             Your name and photo are hidden from readers. You can still edit and delete the case.
-                                        </span>
-                                    </span>
-                                </label>
+                                        </p>
+                                    )}
+                                </div>
 
                                 <button
                                     disabled={sending || photosBusy}
@@ -394,6 +414,7 @@ const Client = () => {
                     />
                 </div>
             </section>
+            
         </main>
     )
 }

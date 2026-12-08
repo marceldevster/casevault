@@ -2,27 +2,20 @@ import Client from "./client"
 import { doc, getDoc } from "firebase/firestore"
 import { db } from "@/config/firebase"
 
+
 const fetchSinglePost = async (id) => {
-  try {
-    const docRef = doc(db, "cases", id)
-    const docSnap = await getDoc(docRef)
+  const docSnap = await getDoc(doc(db, "cases", id))
 
-    if (docSnap.exists()) {
-      const data = docSnap.data()
+  if (!docSnap.exists()) return null
 
-      return {
-        id,
-        ...data,
-        createdAt: data.createdAt
-          ? data.createdAt.toDate().toISOString()
-          : null,
-      }
-    } else {
-      return null
-    }
-  } catch (error) {
-    console.error("Error fetching post:", error)
-    return null
+  const data = docSnap.data()
+  const { createdAt, updatedAt, ...rest } = data
+
+  return {
+    id,
+    ...rest,
+    createdAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null,
+    updatedAt: updatedAt?.toDate ? updatedAt.toDate().toISOString() : null,
   }
 }
 

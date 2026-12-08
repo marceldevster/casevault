@@ -10,7 +10,7 @@ import {
     signInWithPopup,
     createUserWithEmailAndPassword,
     updateProfile,
-    deleteUser,
+    deleteUser, sendPasswordResetEmail,
 } from "firebase/auth"
 import {
     doc, getDoc, setDoc, runTransaction, serverTimestamp,
@@ -172,7 +172,7 @@ function SocialSection({ loading, setLoading, setError }) {
 }
 
 function SignInForm() {
-    const { refreshUser } = useAuth()
+    const { refreshUser, openAuth } = useAuth()
     const finishAuth = useFinishAuth()
     const [identifier, setIdentifier] = useState("")
     const [password, setPassword] = useState("")
@@ -414,6 +414,15 @@ function SignUpForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
                 />
+                <div className="mt-2 text-right">
+                    <button
+                        type="button"
+                        onClick={() => openAuth("reset")}
+                        className="text-sm text-[#F97316] hover:underline cursor-pointer"
+                    >
+                        Forgot password?
+                    </button>
+                </div>
 
                 {error && (
                     <p role="alert" className="mt-4 text-sm text-red-300">
@@ -524,12 +533,93 @@ function UsernameForm() {
     )
 }
 
+function ResetForm() {
+    const { openAuth } = useAuth()
+    const [email, setEmail] = useState("")
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+    const [sent, setSent] = useState(false)
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        setError("")
+
+        const mail = email.trim()
+        if (!mail.includes("@")) {
+            return setError("Enter the email address of your account.")
+        }
+
+        try {
+            setLoading(true)
+            await sendPasswordResetEmail(auth, mail, { url: window.location.origin })
+            setSent(true)
+        } catch (err) {
+            console.error(err)
+            // never reveal whether an account exists for this email
+            if (err.code === "auth/user-not-found") setSent(true)
+            else setError(getErrorMessage(err.code))
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    if (sent) {
+        return (
+            <div className="mt-6 text-center">
+                <p className="text-sm text-gray-200">
+                    If an account exists for{" "}
+                    <span className="font-semibold">{email.trim()}</span>, we've sent a
+                    link to reset the password. Check your spam folder if you don't see it.
+                </p>
+                <button type="button" onClick={() => openAuth("signin")} className={submitClass}>
+                    Back to sign in
+                </button>
+            </div>
+        )
+    }
+
+    return (
+        <form onSubmit={handleSubmit} noValidate>
+            <label htmlFor="reset-email" className={labelClass}>
+                Email address
+            </label>
+            <input
+                id="reset-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@email.com"
+                className={inputClass}
+            />
+
+            {error && (
+                <p role="alert" className="mt-4 text-sm text-red-300">
+                    {error}
+                </p>
+            )}
+
+            <button type="submit" disabled={loading} className={submitClass}>
+                {loading ? "Sending..." : "Send reset link"}
+            </button>
+
+            <button
+                type="button"
+                onClick={() => openAuth("signin")}
+                className="w-full mt-3 text-sm text-gray-300 hover:text-white cursor-pointer"
+            >
+                Back to sign in
+            </button>
+        </form>
+    )
+}
+
 function AuthContent() {
     const { authMode, openAuth, closeAuth } = useAuth()
 
     const subtitle =
         authMode === "signup" ? "Create your account"
-            : authMode === "username" ? "One last step: pick a username"
+            : authMode === "username" ? "One last step: pick a username" : authMode === "reset" ? "Reset your password"
                 : "Sign in to your account"
 
     return (
@@ -553,7 +643,7 @@ function AuthContent() {
             <p className="text-sm text-center mt-1 text-gray-200">{subtitle}</p>
 
             {/* Sign in / Sign up switch (hidden on the username step) */}
-            {authMode !== "username" && (
+            {authMode !== "username" && authMode !== "reset" &&(
                 <div className="mt-5 grid grid-cols-2 rounded-full bg-black/20 p-1 text-sm font-semibold">
                     {[
                         { key: "signin", label: "Sign in" },
@@ -576,6 +666,7 @@ function AuthContent() {
 
             {authMode === "signup" ? <SignUpForm />
                 : authMode === "username" ? <UsernameForm />
+                : authMode === "reset" ? <ReserForm />
                     : <SignInForm />}
         </div>
     )
