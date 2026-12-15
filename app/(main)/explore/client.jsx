@@ -12,6 +12,7 @@ import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import { useAuth } from "@/context/AuthContext"
 import { fit } from "@/lib/caseImages"
+import ReportSheet from "@/components/ReportSheet"
 
 const PAGE_SIZE = 12
 
@@ -30,6 +31,11 @@ const Client = () => {
   const [searchTerm, setSearchTerm] = useState("")
   const [loadError, setLoadError] = useState(false)
   const [debouncedTerm, setDebouncedTerm] = useState("")
+  const [reporting, setReporting] = useState(null)
+  const handleReport = (c) => {
+    if (!uid) return openAuth("signin")
+    setReporting({ type: "case", caseId: c.id })
+  }
 
   // true while the user is typing and the short "searching" pause is running
   const searching = searchTerm.trim() !== debouncedTerm.trim()
@@ -267,6 +273,7 @@ const Client = () => {
                           bookmarked={!!bookmarks[caseItem.id]}
                           onToggleBookmark={toggleBookmark}
                           onCountChange={(n) => updateCommentsCount(caseItem.id, n)}
+                          onReport={caseItem.userId === uid ? undefined : handleReport}
                         />
                       </Reveal>
                     )
@@ -295,6 +302,7 @@ const Client = () => {
 
         </div>
       </div>
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} />
     </main>
   )
 }

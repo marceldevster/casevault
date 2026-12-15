@@ -13,7 +13,7 @@ import CommentsDrawer from "@/components/comments/CommentsDrawer"
 import { defaultAvatar } from "@/lib/avatar"
 import { useAuth } from "@/context/AuthContext"
 import timeAgo from "@/lib/timeAgo"
-import { LuPencil } from "react-icons/lu"
+import { LuPencil, LuFlag } from "react-icons/lu"
 import { thumb } from "@/lib/caseImages"
 
 const font = Patua_One({
@@ -35,6 +35,7 @@ export default function CaseCard({
     deleting = false,
     onDelete,
     onEdit,
+    onReport,
 }) {
     const [sheetOpen, setSheetOpen] = useState(false)
     const name = authorName || caseItem.author || "Anonymous"
@@ -42,22 +43,32 @@ export default function CaseCard({
     const { user } = useAuth()
 
     // The rows in the bottom sheet. To change a row's text or icon, edit it here.
-    const actions = [
+    const ownerActions = [
         {
             key: "edit",
             label: "Edit case",
             icon: <LuPencil />,
-            onClick: () => setTimeout(() => onEdit?.(caseItem), 250)
+            onClick: () => setTimeout(() => onEdit?.(caseItem), 250),
         },
         {
             key: "delete",
             label: "Delete case",
             icon: <IoTrashOutline />,
-            danger: true, // shows red
-            // small delay so the sheet finishes closing before the confirmation pops up
+            danger: true,
             onClick: () => setTimeout(() => onDelete?.(caseItem.id), 250),
         },
     ]
+
+    const actions = showMenu
+        ? ownerActions
+        : [
+            {
+                key: "report",
+                label: "Report case",
+                icon: <LuFlag />,
+                onClick: () => setTimeout(() => onReport?.(caseItem), 250),
+            },
+        ]
     // counters: each tap that turns something ON bumps the number, which replays the animation
     const [likeAnim, setLikeAnim] = useState(0)
     const [saveAnim, setSaveAnim] = useState(0)
@@ -71,12 +82,13 @@ export default function CaseCard({
         if (user && !bookmarked) setSaveAnim((n) => n + 1)
         onToggleBookmark?.(caseItem.id)
     }
+    const hasMenu = showMenu || Boolean(onReport)
 
     return (
         <div className="relative h-full flex flex-col rounded-xl p-3 md:p-5 md:pb-3 shadow-md lg:shadow-lg bg-white dark:bg-neutral-900">
 
             {/* Author */}
-            <div className={`flex gap-3 md:gap-5 items-center mb-5 ${showMenu ? "pr-8" : ""}`}>
+            <div className={`flex gap-3 md:gap-5 items-center mb-5 ${hasMenu ? "pr-8" : ""}`}>
                 <Avatar
                     alt={name}
                     src={avatar || defaultAvatar(name)}
@@ -100,7 +112,7 @@ export default function CaseCard({
             </div>
 
             {/* Three-dot menu: user's own cases only */}
-            {showMenu && (
+            {hasMenu && (
                 <>
                     <IconButton
                         aria-label="Case options"

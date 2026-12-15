@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext"
 import Dialog from "@mui/material/Dialog"
 import useMediaQuery from "@mui/material/useMediaQuery"
 import { defaultAvatar } from "@/lib/avatar"
+import Link from "next/link"
 
 const font = Denk_One({ subsets: ["latin"], weight: ["400"] })
 
@@ -642,7 +643,7 @@ function AuthContent() {
             <p className="text-sm text-center mt-1 text-gray-200">{subtitle}</p>
 
             {/* Sign in / Sign up switch (hidden on the username step) */}
-            {authMode !== "username" && authMode !== "reset" &&(
+            {authMode !== "username" && authMode !== "reset" && (
                 <div className="mt-5 grid grid-cols-2 rounded-full bg-black/20 p-1 text-sm font-semibold">
                     {[
                         { key: "signin", label: "Sign in" },
@@ -663,10 +664,14 @@ function AuthContent() {
                 </div>
             )}
 
-            {authMode === "signup" ? <SignUpForm />
-                : authMode === "username" ? <UsernameForm />
-                : authMode === "reset" ? <ResetForm />
-                    : <SignInForm />}
+            {(authMode === "signin" || authMode === "signup") && (
+                <p className="mt-5 text-center text-xs text-gray-300">
+                    By continuing, you agree to our{" "}
+                    <Link href="/terms" onClick={closeAuth} className="underline">Terms</Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" onClick={closeAuth} className="underline">Privacy Policy</Link>.
+                </p>
+            )}
         </div>
     )
 }

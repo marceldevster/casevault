@@ -1,18 +1,18 @@
-import { adminDb } from "@/lib/firebaseAdmin"
-
 const SITE = "https://casevault-seven.vercel.app" // change when you get a domain
 
 // rebuilt at most every 6 hours, so it doesn't use up your daily reads
 export const revalidate = 21600
 
 export default async function sitemap() {
-    const pages = ["", "/explore", "/about", "/contact"].map((path) => ({
+    const pages = ["", "/explore", "/about", "/contact", "/terms", "/privacy"].map((path) => ({
         url: `${SITE}${path}`,
         lastModified: new Date(),
     }))
 
     let cases = []
     try {
+        const { adminDb } = await import("@/lib/firebaseAdmin")
+
         const snap = await adminDb
             .collection("cases")
             .orderBy("createdAt", "desc")

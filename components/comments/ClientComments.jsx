@@ -16,9 +16,10 @@ import { defaultAvatar } from "@/lib/avatar"
 import { ArrowUp } from "lucide-react"
 import CommentMenu from "./CommentMenu"
 import timeAgo from "@/lib/timeAgo"
+import ReportSheet from "@/components/ReportSheet"
 
 export default function ClientComments({ id, onCountChange }) {
-    const { user } = useAuth()
+    const { user, openAuth } = useAuth()
 
     const [comment, setComment] = useState("")
     const [comments, setComments] = useState([])
@@ -26,6 +27,7 @@ export default function ClientComments({ id, onCountChange }) {
     const [loading, setLoading] = useState(true)
     const [deletingId, setDeletingId] = useState(null)
     const [error, setError] = useState("")
+    const [reporting, setReporting] = useState(null)
 
     const uid = user?.uid
 
@@ -233,8 +235,16 @@ export default function ClientComments({ id, onCountChange }) {
                                     </div>
 
                                     {/* DELETE BUTTON */}
-                                    {c.userId === uid && (
+                                    {c.userId === uid ? (
                                         <CommentMenu onDelete={() => handleDeleteComment(c.id)} />
+                                    ) : (
+                                        <CommentMenu
+                                            onReport={() =>
+                                                user
+                                                    ? setReporting({ type: "comment", caseId: id, commentId: c.id })
+                                                    : openAuth("signin")
+                                            }
+                                        />
                                     )}
                                 </div>
                             </div>
@@ -292,7 +302,7 @@ export default function ClientComments({ id, onCountChange }) {
             <div>
 
             </div>
-
+            <ReportSheet target={reporting} onClose={() => setReporting(null)} />
         </div>
     )
 }

@@ -7,8 +7,9 @@ import ListItemIcon from "@mui/material/ListItemIcon"
 import ListItemText from "@mui/material/ListItemText"
 import MoreVertIcon from "@mui/icons-material/MoreVert"
 import { IoTrashOutline } from "react-icons/io5"
+import { LuFlag } from "react-icons/lu"
 
-export default function CommentMenu({ onDelete }) {
+export default function CommentMenu({ onDelete, onReport }) {
     const [anchor, setAnchor] = useState(null)
     const close = () => setAnchor(null)
 
@@ -30,18 +31,34 @@ export default function CommentMenu({ onDelete }) {
                 anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                 transformOrigin={{ vertical: "top", horizontal: "right" }}
             >
-                <MenuItem
-                    onClick={() => {
-                        close()
-                        onDelete?.()
-                    }}
-                    sx={{ color: "error.main" }}
-                >
-                    <ListItemIcon sx={{ minWidth: 32, color: "error.main" }}>
-                        <IoTrashOutline className="text-lg" />
-                    </ListItemIcon>
-                    <ListItemText>Delete</ListItemText>
-                </MenuItem>
+                {onDelete && (
+                    <MenuItem
+                        onClick={() => {
+                            close()
+                            onDelete()
+                        }}
+                        sx={{ color: "error.main" }}
+                    >
+                        <ListItemIcon sx={{ minWidth: 32, color: "error.main" }}>
+                            <IoTrashOutline className="text-lg" />
+                        </ListItemIcon>
+                        <ListItemText>Delete</ListItemText>
+                    </MenuItem>
+                )}
+
+                {onReport && (
+                    <MenuItem
+                        onClick={() => {
+                            close()
+                            onReport()
+                        }}
+                    >
+                        <ListItemIcon sx={{ minWidth: 32 }}>
+                            <LuFlag className="text-lg" />
+                        </ListItemIcon>
+                        <ListItemText>Report</ListItemText>
+                    </MenuItem>
+                )}
             </Menu>
         </>
     )
