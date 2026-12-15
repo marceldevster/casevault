@@ -266,7 +266,6 @@ function SignInForm() {
                     placeholder="username or you@email.com"
                     className={inputClass}
                 />
-
                 <label htmlFor="signin-password" className={labelClass}>
                     Password
                 </label>
@@ -277,6 +276,15 @@ function SignInForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                 />
+                <div className="mt-1 text-right">
+                    <button
+                        type="button"
+                        onClick={() => openAuth("reset")}
+                        className="text-sm text-[#F97316] hover:underline cursor-pointer"
+                    >
+                        Forgot password?
+                    </button>
+                </div>
 
                 {error && (
                     <p role="alert" className="mt-4 text-sm text-red-300">
@@ -414,15 +422,6 @@ function SignUpForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
                 />
-                <div className="mt-2 text-right">
-                    <button
-                        type="button"
-                        onClick={() => openAuth("reset")}
-                        className="text-sm text-[#F97316] hover:underline cursor-pointer"
-                    >
-                        Forgot password?
-                    </button>
-                </div>
 
                 {error && (
                     <p role="alert" className="mt-4 text-sm text-red-300">
@@ -666,7 +665,7 @@ function AuthContent() {
 
             {authMode === "signup" ? <SignUpForm />
                 : authMode === "username" ? <UsernameForm />
-                : authMode === "reset" ? <ReserForm />
+                : authMode === "reset" ? <ResetForm />
                     : <SignInForm />}
         </div>
     )
