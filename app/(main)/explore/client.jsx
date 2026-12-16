@@ -11,7 +11,6 @@ import Reveal, { useColumns } from "@/components/Reveal"
 import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import { useAuth } from "@/context/AuthContext"
-import { fit } from "@/lib/caseImages"
 import ReportSheet from "@/components/ReportSheet"
 
 const PAGE_SIZE = 12

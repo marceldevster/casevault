@@ -20,6 +20,7 @@ import useBookmarks from "@/lib/useBookmarks"
 import UpdateProfile from "./Update"
 import EditCaseSheet from "@/components/EditCaseSheet"
 import Toast from "@/components/Toast"
+import DeleteAccountSheet from "@/components/DeleteAccountSheet"
 
 const num = Montserrat({
     subsets: ["latin"],
@@ -60,6 +61,7 @@ const page = () => {
     const [editingCase, setEditingCase] = useState(null)
     const [loadError, setLoadError] = useState(false)
     const [toast, setToast] = useState({ open: false, title: "", text: "" })
+    const [deleteOpen, setDeleteOpen] = useState(false)
 
     // Cases tab: the user's own cases
     useEffect(() => {
@@ -490,8 +492,23 @@ const page = () => {
                     <h2 className="text-xl font-semibold text-center">Edit profile</h2>
 
                     <UpdateProfile onDone={() => setEditOpen(false)} />
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setEditOpen(false)
+                            // let the edit window finish closing first
+                            setTimeout(() => setDeleteOpen(true), 250)
+                        }}
+                        className="mt-6 w-full text-sm text-red-300 underline hover:text-red-200 cursor-pointer"
+                    >
+                        Delete account
+                    </button>
                 </div>
             </Dialog>
+            <DeleteAccountSheet
+                open={deleteOpen}
+                onClose={() => setDeleteOpen(false)}
+            />
             <EditCaseSheet
                 caseItem={editingCase}
                 onClose={() => setEditingCase(null)}

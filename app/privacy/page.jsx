@@ -56,13 +56,12 @@ export default function PrivacyPage() {
             <p>
                 We keep your account and content until you delete them or ask us to
                 delete your account. Contact messages and reports are kept for as long as
-                we need to deal with them.
+                we need to deal with them. Photos you uploaded can take longer to be removed from our image storage.
             </p>
 
             <h2>7. Your choices</h2>
             <p>
-                You can edit or delete your cases and comments, and change your name and
-                photo, from your profile. You can ask to see, correct or delete your
+                You can edit or delete your cases and comments, change your name and photo, and delete your whole account from your profile (Edit profile, then Delete account). You can ask to see, correct or delete your
                 information, or to close your account, by emailing us. We'll respond as
                 soon as we reasonably can.
             </p>

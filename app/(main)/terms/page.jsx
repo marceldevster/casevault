@@ -62,8 +62,10 @@ export default function TermsPage() {
 
             <h2>7. Ending your account</h2>
             <p>
-                You can stop using CaseVault at any time. To have your account deleted,
-                email us at <a href="mailto:casevaultinfo@gmail.com">casevaultinfo@gmail.com</a>.
+                You can stop using CaseVault at any time. To delete your account, open your
+                profile, choose Edit profile, then Delete account. This deletes your cases,
+                comments, likes and saved cases. You can also ask us by email at{" "}
+                <a href="mailto:casevaultinfo@gmail.com">casevaultinfo@gmail.com</a>.
             </p>
 
             <h2>8. No professional advice</h2>
