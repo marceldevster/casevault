@@ -8,7 +8,7 @@ export default function Error({ error, reset }) {
     }, [error])
 
     return (
-        <main className="min-h-[91dvh] flex flex-col items-center justify-center gap-3 px-6 text-center md:gap-4">
+        <main className="min-h-[70dvh] flex flex-col items-center justify-center gap-3 px-6 text-center md:gap-4">
             <h1 className="text-2xl font-bold text-[#233D4C] dark:text-white">
                 Something went wrong
             </h1>

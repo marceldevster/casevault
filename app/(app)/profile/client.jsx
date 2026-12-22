@@ -6,9 +6,8 @@ import {
     collection, query, where, getDocs, doc, deleteDoc, getDoc,
     increment, serverTimestamp, writeBatch
 } from "firebase/firestore"
-import { db } from "@/config/firebase"
 import Link from "next/link"
-import { LuLoaderCircle, LuPencil, LuLayoutGrid, LuX } from "react-icons/lu"
+import { LuLoaderCircle, LuPencil, LuLayoutGrid, LuX, LuLogOut } from "react-icons/lu"
 import { FaRegBookmark } from "react-icons/fa6"
 import { Montserrat } from "next/font/google"
 import { useRequireAuth } from "@/context/AuthContext"
@@ -21,6 +20,9 @@ import UpdateProfile from "./Update"
 import EditCaseSheet from "@/components/EditCaseSheet"
 import Toast from "@/components/Toast"
 import DeleteAccountSheet from "@/components/DeleteAccountSheet"
+import { useRouter, useSearchParams } from "next/navigation"
+import { signOut } from "firebase/auth"
+import { auth, db } from "@/config/firebase"
 
 const num = Montserrat({
     subsets: ["latin"],
@@ -39,9 +41,14 @@ const page = () => {
     // Signed-in user from the shared AuthContext (redirects home and opens the drawer if signed out)
     const { user, loading: authLoading } = useRequireAuth()
     const uid = user?.uid
-    const cols = useColumns()
+    const [gridEl, setGridEl] = useState(null)
+    const cols = useColumns(gridEl)
 
-    const [tab, setTab] = useState("cases")        // "cases" | "saved"
+    const router = useRouter()
+    const searchParams = useSearchParams()
+    const tab = searchParams.get("tab") === "saved" ? "saved" : "cases"
+    const setTab = (t) =>
+        router.replace(t === "saved" ? "/profile?tab=saved" : "/profile", { scroll: false })
     const [editOpen, setEditOpen] = useState(false)
 
     const [cases, setCases] = useState([])
@@ -252,6 +259,14 @@ const page = () => {
                     >
                         <LuPencil className="text-2xl sm:text-[20px]" />
                     </button>
+                    <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-gray-600 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                        <LuLogOut className="text-lg" />
+                        Sign out
+                    </button>
                 </div>
 
                 {/* Info (left) + avatar (right) */}
@@ -365,14 +380,14 @@ const page = () => {
             </div>
 
             {/* Tab content */}
-            <div className="max-w-7xl mx-auto min-h-[50dvh]">
+            <div className="max-w-7xl mx-auto min-h-[50dvh] @container">
 
                 {listLoading ? (
 
                     <div
                         role="status"
                         aria-label={tab === "cases" ? "Loading your cases" : "Loading saved cases"}
-                        className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+                        className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @7xl:grid-cols-3"
                     >
                         {[1, 2, 3].map((i) => (
                             <CaseSkeleton key={i} />
@@ -424,7 +439,7 @@ const page = () => {
 
                 ) : (
 
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div ref={setGridEl} className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @7xl:grid-cols-3">
                         {list.map((caseItem, index) => {
                             const mine = caseItem.userId === uid
                             const showOwn = mine && !caseItem.anonymous

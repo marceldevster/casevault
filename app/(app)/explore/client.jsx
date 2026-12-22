@@ -12,13 +12,16 @@ import useLikedCases from "@/lib/useLikedCases"
 import useBookmarks from "@/lib/useBookmarks"
 import { useAuth } from "@/context/AuthContext"
 import ReportSheet from "@/components/ReportSheet"
+import Link from "next/link"
+import Avatar from "@mui/material/Avatar"
 
 const PAGE_SIZE = 12
 
 const Client = () => {
   const { user, openAuth } = useAuth()
   const uid = user?.uid
-  const cols = useColumns()
+  const [gridEl, setGridEl] = useState(null)
+  const cols = useColumns(gridEl)
   const { likedCases, setLikedCases, likesReady } = useLikedCases(uid)
   const { bookmarks, toggleBookmark } = useBookmarks()
 
@@ -95,6 +98,11 @@ const Client = () => {
     }
 
     loadFirst()
+  }, [])
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q")
+    if (q) setSearchTerm(q)
   }, [])
 
   const loadMore = async () => {
@@ -180,8 +188,8 @@ const Client = () => {
 
   return (
     <main className="min-h-dvh overflow-x-clip bg-[#f5f5f5] dark:bg-neutral-800">
-      <div className="pt-10 pb-10 lg:pt-24 lg:pb-20 md:pt-20 md:pb-16 min-h-dvh px-4 md:px-6 max-md:text-sm">
-        <div className="max-w-7xl mx-auto">
+      <div className="px-4 pb-10 pt-6 md:px-8 md:pb-16 md:pt-10 max-md:text-sm">
+        <div className="max-w-7xl mx-auto @container">
 
           {/* Header */}
           <div className="mb-10 max-md:px-2">
@@ -192,6 +200,14 @@ const Client = () => {
               Browse real-world cases shared by the community.
             </p>
           </div>
+          <Link
+            href="/writecase"
+            onClick={(e) => { if (!uid) { e.preventDefault(); openAuth("signin") } }}
+            className="mb-8 flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-gray-500 transition hover:border-[#F97316] dark:border-neutral-700 dark:bg-neutral-900 dark:text-gray-400"
+          >
+            <Avatar src={user?.photoURL || ""} alt="" sx={{ width: 36, height: 36 }} />
+            <span>Share a case...</span>
+          </Link>
 
           {/* Search */}
           <div className="mb-8">
@@ -224,7 +240,7 @@ const Client = () => {
           {loading || searching ? (
             <div role="status"
               aria-label="Loading cases"
-              className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+              className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @7xl:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className={i > 1 ? 'hidden md:block' : ''}>
                   <CaseSkeleton />
@@ -233,7 +249,11 @@ const Client = () => {
             </div>
           ) : (
             <>
-              <div key={debouncedTerm} className="grid md:grid-cols-2 gap-6 lg:grid-cols-3">
+              <div
+                key={debouncedTerm}
+                ref={setGridEl}
+                className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @7xl:grid-cols-3"
+              >
                 {filteredCases.length === 0 ? (
                   loadError ? (
                     <div className="col-span-full text-center space-y-3 py-10">

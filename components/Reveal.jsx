@@ -2,24 +2,24 @@
 import { useEffect, useRef, useState } from "react"
 
 // Number of grid columns right now (matches md:grid-cols-2 lg:grid-cols-3)
-export function useColumns() {
-  const [cols, setCols] = useState(1)
+export function useColumns(el) {
+    const [cols, setCols] = useState(1)
 
-  useEffect(() => {
-    const md = window.matchMedia("(min-width: 768px)")
-    const lg = window.matchMedia("(min-width: 1024px)")
-    const update = () => setCols(lg.matches ? 3 : md.matches ? 2 : 1)
+    useEffect(() => {
+        if (!el) return
 
-    update()
-    md.addEventListener("change", update)
-    lg.addEventListener("change", update)
-    return () => {
-      md.removeEventListener("change", update)
-      lg.removeEventListener("change", update)
-    }
-  }, [])
+        const update = () => {
+            const tracks = getComputedStyle(el).gridTemplateColumns
+            setCols(tracks && tracks !== "none" ? tracks.split(" ").length : 1)
+        }
 
-  return cols
+        update()
+        const observer = new ResizeObserver(update)
+        observer.observe(el)
+        return () => observer.disconnect()
+    }, [el])
+
+    return cols
 }
 
 // Where a card starts before it slides into place
@@ -36,8 +36,8 @@ export default function Reveal({ index = 0, cols = 1, children }) {
   const col = index % cols
   const dir =
     cols === 1 ? "bottom"
-    : cols === 2 ? (col === 0 ? "left" : "right")
-    : col === 0 ? "left" : col === 1 ? "bottom" : "right"
+      : cols === 2 ? (col === 0 ? "left" : "right")
+        : col === 0 ? "left" : col === 1 ? "bottom" : "right"
 
   useEffect(() => {
     const el = ref.current
@@ -67,11 +67,10 @@ export default function Reveal({ index = 0, cols = 1, children }) {
     <div
       ref={ref}
       style={{ transitionDelay: shown ? `${col * 80}ms` : "0ms" }}
-      className={`transition duration-700 ease-out ${
-        shown
+      className={`transition duration-700 ease-out ${shown
           ? "opacity-100 translate-x-0 translate-y-0"
           : `opacity-0 will-change-transform ${FROM[dir]}`
-      }`}
+        }`}
     >
       {children}
     </div>

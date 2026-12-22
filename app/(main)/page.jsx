@@ -1,331 +1,179 @@
-"use client"
-import { useAuth } from '@/context/AuthContext'
-import React from 'react'
+import Link from "next/link"
+import { LuBriefcase, LuCpu, LuScale, LuUsers, LuUser, LuPencil, LuShare2, LuLightbulb } from "react-icons/lu"
+import { getLatestCases, getPopularCases, getCounts } from "@/lib/homeData"
+import CasePreviewCard from "@/components/home/CasePreviewCard"
+import { HomeRedirect, AuthButton } from "@/components/home/HomeClient"
 
-const page = () => {
-    const { user, loading } = useAuth()
+export const revalidate = 600
+
+const CATEGORIES = [
+    { label: "Business", icon: LuBriefcase },
+    { label: "Technology", icon: LuCpu },
+    { label: "Law", icon: LuScale },
+    { label: "Social", icon: LuUsers },
+    { label: "Personal", icon: LuUser },
+]
+
+const STEPS = [
+    { icon: LuPencil, title: "Write", text: "Tell the story of a situation you lived or studied: what happened, and what you learned." },
+    { icon: LuShare2, title: "Share", text: "Post it publicly, or anonymously. Add photos if they help." },
+    { icon: LuLightbulb, title: "Learn", text: "Readers like, save and discuss it, and everyone leaves a little wiser." },
+]
+
+const STACK_POSITIONS = ["right-0 top-2 rotate-3", "right-32 top-32 -rotate-3"]
+
+export default async function HomePage() {
+    const [latest, popular, counts] = await Promise.all([
+        getLatestCases(),
+        getPopularCases(),
+        getCounts(),
+    ])
+
+    const stack = popular.slice(0, 2)
+    const showCounts = counts.cases >= 10 // numbers only once they're worth showing
 
     return (
-        <main className='max-md:text-sm md:text-base'>
-            <div className="bg-white dark:bg-black text-black dark:text-white min-h-screen hidden">
-                TEST
-            </div>
-            {/* HERO */}
-            <section className="bg-[url('/tech.bg.jpg')] bg-no-repeat bg-center bg-cover">
-                <div className="bg-[#233D4C]/50 text-white min-h-screen">
-                    <div className="max-w-7xl mx-auto md:px-6 py-10 md:py-16 lg:py-24 text-center justify-center px-4">
-                        <h1 className="text-2xl lg:text-6xl font-bold leading-tight mt-20 md:mt-10 md:text-4xl sm:text-xl">
-                            Organize, Share & Discover <br />
-                            <span className="text-[#55fff6]">Real-World Cases</span>
-                        </h1>
+        <>
+            <HomeRedirect />
 
-                        <p className="mt-6 test-sm lg:text-lg md:text-md text-gray-300 max-w-2xl mx-auto">
-                            CaseVault is a smart platform where people explore real cases,
-                            share insights, and learn from real-life situations — all in one place.
-                        </p>
+            {/* Hero */}
+            <section className="mx-auto w-full max-w-7xl px-4 pt-4 md:px-8 md:pt-6">
+                <div className="relative overflow-hidden rounded-3xl bg-[#233D4C] px-6 py-12 text-[#f5f5f5] md:px-12 md:py-16 lg:py-20 w-full">
+                    <svg
+                        viewBox="0 0 64 64"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-20 -top-24 h-104 w-104 opacity-[0.12]"
+                    >
+                        <circle cx="32" cy="32" r="17" fill="none" stroke="#F97316" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 100" transform="rotate(45 32 32)" />
+                        <circle cx="32" cy="32" r="3.5" fill="#55fff6" />
+                    </svg>
 
-                        <div className="mt-10 flex justify-center gap-4 max-md:flex-col ">
-                            {
-                                loading ? (
-                                    <div className="h-12" />) :
-                                    user ?
-                                        (<a
-                                            href="/signup"
-                                            className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
-                                        >
-                                            Write a case
-                                        </a>)
-                                        :
-                                        (<a
-                                            href="/signup"
-                                            className="bg-[#F97316] text-[#0F172A] px-4 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:opacity-90 transition hover:-translate-y-2 duration-300"
-                                        >
-                                            Get Started
-                                        </a>
-                                        )
-                            }
-
-                            <a
-                                href="#features"
-                                className="border border-white/30 px-8 md:py-3 py-2 rounded-lg hover:bg-white/10 transition hover:-translate-y-2 duration-300"
-                            >
-                                Learn More
-                            </a>
-                        </div>
-                    </div></div>
-            </section>
-            {/* FEATURES */}
-            <section id="features" className=" lg:py-20 py-10 bg-[#F5F5F5] dark:bg-[#1a1a1a]">
-                <div className="max-w-7xl mx-auto px-6 text-center">
-                    <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#55fff6]/80">Why CaseVault?</h2>
-                    <p className="mt-4 text-gray-700 leading-relaxed text-base dark:text-gray-300">
-                        A smarter way to explore real-world cases and ideas.
-                    </p>
-
-                    <div className="mt-16 grid md:grid-cols-3 gap-10">
-                        <div className="p-8 rounded-xl bg-[#233D4C]/10">
-                            <h3 className="text-xl font-semibold text-[#F97316]">Case Libraries</h3>
-                            <p className="mt-3 text-gray-700 dark:text-gray-300">
-                                Access organized case collections across different fields and topics.
-                            </p>
-                        </div>
-
-                        <div className="p-8 rounded-xl bg-[#233D4C]/10">
-                            <h3 className="text-xl font-semibold text-[#F97316]">Community Insights</h3>
-                            <p className="mt-3 text-gray-700 dark:text-gray-300">
-                                Read opinions, discussions, and expert thoughts on every case.
-                            </p>
-                        </div>
-
-                        <div className="p-8 rounded-xl bg-[#233D4C]/10">
-                            <h3 className="text-xl font-semibold text-[#F97316]">Save & Learn</h3>
-                            <p className="mt-3 text-gray-700 dark:text-gray-300">
-                                Bookmark cases, build your knowledge, and learn faster.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            {/* STATS */}
-            <section className="lg:py-20 py-10 bg-[#233D4C] text-white dark:bg-[#1a1a1a] border-t border-gray-700">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
-
-                    <div>
-                        <h2 className="text-2xl md:text-4xl font-bold dark:text-[#55fff6]/70 text-[#55fff6]">
-                            1K+
-                        </h2>
-                        <p className="mt-2 text-gray-300">Cases Shared</p>
-                    </div>
-
-                    <div>
-                        <h2 className="text-2xl md:text-4xl font-bold dark:text-[#55fff6]/70 text-[#55fff6]">
-                            500+
-                        </h2>
-                        <p className="mt-2 text-gray-300">Active Users</p>
-                    </div>
-
-                    <div>
-                        <h2 className="text-2xl md:text-4xl font-bold dark:text-[#55fff6]/70 text-[#55fff6]">
-                            20+
-                        </h2>
-                        <p className="mt-2 text-gray-300">Categories</p>
-                    </div>
-
-                    <div>
-                        <h2 className="text-2xl md:text-4xl font-bold dark:text-[#55fff6]/70 text-[#55fff6]">
-                            24/7
-                        </h2>
-                        <p className="mt-2 text-gray-300">Community Access</p>
-                    </div>
-
-                </div>
-            </section>
-            {/* HOW IT WORKS */}
-            <section className="bg-[#EDEDED] lg:py-20 py-10 text-[#0F172A] dark:bg-neutral-800">
-                <div className="max-w-7xl mx-auto px-6 text-center">
-                    <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#EDEDED]">How CaseVault Works</h2>
-                    <p className="mt-4 text-gray-600 dark:text-gray-200">
-                        Get started in minutes. Learn, explore and grow.
-                    </p>
-
-                    <div className="mt-16 grid md:grid-cols-3 gap-10">
+                    <div className="relative grid items-center gap-10 lg:grid-cols-2">
                         <div>
-                            <div className="text-2xl md:text-3xl font-bold text-[#F97316]">1</div>
-                            <h3 className="mt-4 text-xl font-semibold text-[#233D4C] dark:text-[#55fff6]/60">Create an account</h3>
-                            <p className="mt-2 text-gray-600 dark:text-gray-300">
-                                Sign up and get access to thousands of real-world cases.
+                            <p className="text-sm font-semibold tracking-wide text-[#55fff6]">
+                                Where real cases are shared
                             </p>
+                            <h1 className="mt-4 text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">
+                                Learn from <span className="italic text-[#F97316]">real</span> situations.
+                            </h1>
+                            <p className="mt-5 max-w-lg text-lg text-gray-300">
+                                Write, share and discover real-world cases, the good, the bad and the
+                                instructive, from the people who lived them.
+                            </p>
+
+                            <div className="mt-8 flex flex-wrap gap-3">
+                                <AuthButton className="rounded-full bg-white px-6 py-3 font-semibold text-[#233D4C] transition hover:opacity-90 cursor-pointer">
+                                    Join CaseVault
+                                </AuthButton>
+                                <Link
+                                    href="/explore"
+                                    className="rounded-full border border-white/40 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
+                                >
+                                    Explore cases
+                                </Link>
+                            </div>
+
+                            {showCounts && (
+                                <div className="mt-8 flex flex-wrap gap-x-10 gap-y-3">
+                                    <p>
+                                        <span className="text-2xl font-bold">{counts.cases.toLocaleString()}</span>{" "}
+                                        <span className="text-sm text-gray-300">cases shared</span>
+                                    </p>
+                                    <p>
+                                        <span className="text-2xl font-bold">{counts.members.toLocaleString()}</span>{" "}
+                                        <span className="text-sm text-gray-300">members</span>
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
-                        <div>
-                            <div className="text-2xl md:text-3xl font-bold text-[#F97316]">2</div>
-                            <h3 className="mt-4 text-xl font-semibold text-[#233D4C] dark:text-[#55fff6]/60">Explore Cases</h3>
-                            <p className="mt-2 text-gray-600 dark:text-gray-300">
-                                Browse different categories and read real situations.
-                            </p>
-                        </div>
-
-                        <div>
-                            <div className="text-2xl md:text-3xl font-bold text-[#F97316]">3</div>
-                            <h3 className="mt-4 text-xl font-semibold text-[#233D4C] dark:text-[#55fff6]/60">Share Insights</h3>
-                            <p className="mt-2 text-gray-600 dark:text-gray-300">
-                                Comment, save, and discuss ideas with the community.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            {/* USE CASES */}
-            <section className="lg:py-20 py-10 bg-[#F5F5F5] dark:bg-neutral-900">
-                <div className="max-w-7xl mx-auto px-6">
-
-                    <div className="text-center">
-                        <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#55fff6]/70">
-                            Who Uses CaseVault?
-                        </h2>
-
-                        <p className="md:mt-4 mt-2 text-gray-600 dark:text-gray-200">
-                            Built for curious minds, researchers, and storytellers.
-                        </p>
-                    </div>
-
-                    <div className="mt-8 md:mt-12 lg:mt-16 grid md:grid-cols-3 gap-8">
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-800">
-                            <h3 className="text-xl font-semibold text-[#F97316]">
-                                Students
-                            </h3>
-
-                            <p className="mt-3 text-gray-600 dark:text-gray-300">
-                                Learn from real-world situations and build practical knowledge.
-                            </p>
-                        </div>
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-800">
-                            <h3 className="text-xl font-semibold text-[#F97316]">
-                                Researchers
-                            </h3>
-
-                            <p className="mt-3 text-gray-600 dark:text-gray-300">
-                                Discover organized case studies and community discussions.
-                            </p>
-                        </div>
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-800">
-                            <h3 className="text-xl font-semibold text-[#F97316]">
-                                Everyday People
-                            </h3>
-
-                            <p className="mt-3 text-gray-600 dark:text-gray-300">
-                                Share experiences, opinions and lessons from real situations.
-                            </p>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-            {/* CTA */}
-            <section className="bg-[url('/tech.bg.jpg')] bg-no-repeat bg-center bg-cover">
-                <main className='bg-[#233D4C]/50'>
-                    <div className='text-white py-24 text-center '>
-                        <h2 className="text-2xl md:text-4xl font-bold max-md:max-w-md mx-auto">
-                            Start Exploring Real Cases Today
-                        </h2>
-
-                        <p className="mt-4 text-gray-300">
-                            Join CaseVault and learn from real-world experiences.
-                        </p>
-
-                        <div className="mt-8">
-                            {
-                                user ?
-                                    <a
-                                        href="/explore"
-                                        className="bg-[#F97316] text-[#0F172A] px-10 py-3 rounded-lg font-semibold hover:opacity-90 transition"
+                        {stack.length > 0 && (
+                            <div className="relative hidden h-80 lg:block" aria-hidden="true">
+                                {stack.map((c, i) => (
+                                    <div
+                                        key={c.id}
+                                        className={`absolute w-72 rounded-2xl bg-white p-4 text-gray-900 shadow-2xl ${STACK_POSITIONS[i]}`}
                                     >
-                                        Explore Cases
-                                    </a>
-                                    :
-                                    <a
-                                        href="/signup"
-                                        className="bg-[#F97316] text-[#0F172A] px-10 py-3 rounded-lg font-semibold hover:opacity-90 transition"
-                                    >
-                                        Create Free Account
-                                    </a>
-                            }
-                        </div>
-                    </div>
-                </main>
-            </section>
-            {/* TESTIMONIALS */}
-            <section className="lg:py-20 py-10 bg-[#EDEDED] dark:bg-neutral-800">
-                <div className="max-w-7xl mx-auto px-6 text-center">
-
-                    <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#55fff6]/70">
-                        What People Are Saying
-                    </h2>
-
-                    <div className="lg:mt-16 mt-8 md:mt-12 grid md:grid-cols-3 gap-8">
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-900">
-                            <p className="italic text-gray-600 dark:text-gray-300">
-                                "CaseVault helped me discover perspectives I never considered before."
-                            </p>
-
-                            <h4 className="mt-4 font-semibold text-[#233D4C] dark:text-[#233DAC]/90">
-                                — Daniel, Student
-                            </h4>
-                        </div>
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-900">
-                            <p className="italic text-gray-600 dark:text-gray-300">
-                                "A clean and powerful way to learn from real-world experiences."
-                            </p>
-
-                            <h4 className="mt-4 font-semibold text-[#233D4C] dark:text-[#233DAC]/90">
-                                — Sarah, Researcher
-                            </h4>
-                        </div>
-
-                        <div className="bg-white p-8 rounded-2xl shadow-md dark:bg-neutral-900">
-                            <p className="italic text-gray-600 dark:text-gray-300">
-                                "I love the simplicity and community aspect of the platform."
-                            </p>
-
-                            <h4 className="mt-4 font-semibold text-[#233D4C] dark:text-[#233DAC]/90">
-                                — Michael, Writer
-                            </h4>
-                        </div>
-
+                                        <p className="text-xs font-semibold capitalize text-[#c2570c]">{c.category}</p>
+                                        <p className="mt-1 line-clamp-2 font-bold capitalize text-[#233D4C]">{c.title}</p>
+                                        <p className="mt-2 line-clamp-3 text-sm text-gray-600">{c.description}</p>
+                                        <p className="mt-3 text-xs text-gray-500">{c.likesCount} likes</p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
-            {/* FAQ */}
-            <section className="lg:py-20 py-10 bg-white dark:bg-neutral-900">
-                <div className="max-w-4xl mx-auto px-6">
 
-                    <div className="text-center">
-                        <h2 className="text-2xl md:text-4xl font-bold text-[#233D4C] dark:text-[#55fff6]/70">
-                            Frequently Asked Questions
-                        </h2>
-                    </div>
-
-                    <div className="md:mt-12 md:space-y-8 mt-8 space-y-4">
-
-                        <div>
-                            <h3 className="font-semibold md:text-lg text-md text-[#233D4C] dark:text-[#55fff6]/70">
-                                Is CaseVault free to use?
-                            </h3>
-
-                            <p className="mt-1 md:mt-2 text-gray-600 dark:text-gray-300 max-md:text-sm">
-                                Yes. Anyone can explore and share cases for free.
-                            </p>
-                        </div>
-
-                        <div>
-                            <h3 className="font-semibold md:text-lg text-md text-[#233D4C] dark:text-[#55fff6]/70">
-                                Can I save cases for later?
-                            </h3>
-
-                            <p className="mt-1 md:mt-2 text-gray-600 dark:text-gray-300 text-sm">
-                                Yes. Bookmarking and personal vault features are supported.
-                            </p>
-                        </div>
-
-                        <div>
-                            <h3 className="font-semibold md:text-lg text-md text-[#233D4C] dark:text-[#55fff6]/70">
-                                Who can post cases?
-                            </h3>
-
-                            <p className="mt-1 md:mt-2 text-gray-600 dark:text-gray-300 text-sm">
-                                Any registered member of the community.
-                            </p>
-                        </div>
-
-                    </div>
+            {/* Categories */}
+            <section className="mx-auto mt-6 w-full max-w-7xl px-4 md:px-8">
+                <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none]">
+                    {CATEGORIES.map(({ label, icon: Icon }) => (
+                        <Link
+                            key={label}
+                            href={`/explore?q=${label}`}
+                            className="flex shrink-0 items-center gap-2 rounded-full border border-gray-300 px-5 py-2.5 text-sm font-medium text-[#233D4C] transition hover:border-[#F97316] hover:text-[#F97316] dark:border-neutral-600 dark:text-gray-200"
+                        >
+                            <Icon className="text-lg" />
+                            {label}
+                        </Link>
+                    ))}
                 </div>
             </section>
-        </main>
+
+            {/* Fresh cases */}
+            {latest.length > 0 && (
+                <section className="mx-auto mt-12 w-full max-w-7xl px-4 md:px-8">
+                    <div className="flex items-end justify-between">
+                        <h2 className="text-2xl font-bold text-[#233D4C] dark:text-white">Fresh cases</h2>
+                        <Link href="/explore" className="text-sm font-semibold text-[#F97316] hover:underline">
+                            See all
+                        </Link>
+                    </div>
+
+                    <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {latest.map((c) => (
+                            <CasePreviewCard key={c.id} c={c} />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* How it works */}
+            <section className="mx-auto mt-16 w-full max-w-7xl px-4 md:px-8">
+                <h2 className="text-2xl font-bold text-[#233D4C] dark:text-white">How it works</h2>
+
+                <div className="mt-6 grid gap-4 md:grid-cols-3">
+                    {STEPS.map((s, i) => (
+                        <div
+                            key={s.title}
+                            className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10"
+                        >
+                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F97316]/15 text-xl text-[#F97316]">
+                                <s.icon />
+                            </div>
+                            <h3 className="mt-4 text-lg font-semibold text-[#233D4C] dark:text-white">
+                                {i + 1}. {s.title}
+                            </h3>
+                            <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">{s.text}</p>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            {/* Closing call to action */}
+            <section className="mx-auto mb-16 mt-16 w-full max-w-7xl px-4 md:px-8">
+                <div className="rounded-3xl bg-[#F97316] px-6 py-12 text-center text-[#0F172A] md:py-16">
+                    <h2 className="text-3xl font-bold md:text-4xl">Have a story worth learning from?</h2>
+                    <p className="mx-auto mt-3 max-w-lg">
+                        It takes a few minutes to write, and it's free. Post it anonymously if you prefer.
+                    </p>
+                    <AuthButton className="mt-6 rounded-full bg-[#233D4C] px-7 py-3 font-semibold text-white transition hover:opacity-90 cursor-pointer">
+                        Start writing
+                    </AuthButton>
+                </div>
+            </section>
+        </>
     )
 }
-export default page
